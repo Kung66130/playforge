@@ -1,0 +1,25 @@
+# Dependencies & Next.js build output
+node_modules/
+playforge-web/node_modules/
+playforge-web/.next/
+playforge-web/out/
+
+# Local SQLite database & local quarantine/published build storage
+playforge-web/.playforge-data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Environment secrets
+.env
+.env.local
+playforge-web/.env
+playforge-web/.env.local
+
+# Playwright reports
+playforge-web/test-results/
+playforge-web/playwright-report/
+
+# OS & Editor
+.DS_Store
+Thumbs.db

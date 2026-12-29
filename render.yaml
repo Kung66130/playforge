@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: playforge-web
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: playforge-web
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/games
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: PLAYFORGE_MODE
+        value: mock
+      - key: PLAYFORGE_PAYMENT_MODE
+        value: mock
+      - key: NEXT_PUBLIC_PLAYFORGE_MODE
+        value: mock
+      - key: PLAYFORGE_COMMISSION_BPS
+        value: "1500"
+      - key: PLAYFORGE_WEBHOOK_SECRET
+        generateValue: true
+      - key: PLAYFORGE_ACCESS_TOKEN_SECRET
+        generateValue: true
+      - key: PLAYFORGE_SESSION_SECRET
+        generateValue: true
