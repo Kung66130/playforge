@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675">
+  <rect width="1200" height="675" fill="#111318"/>
+  <rect x="60" y="60" width="1080" height="555" rx="20" fill="#181C24" stroke="#2D3340" stroke-width="3"/>
+  <g stroke="#222836" stroke-width="1">
+    <path d="M60 180 H1140 M60 300 H1140 M60 420 H1140 M60 540 H1140"/>
+    <path d="M240 60 V615 M420 60 V615 M600 60 V615 M780 60 V615 M960 60 V615"/>
+  </g>
+  <circle cx="540" cy="340" r="36" fill="#FF812E"/>
+  <circle cx="540" cy="340" r="56" fill="none" stroke="#FF812E" stroke-width="3" stroke-dasharray="10 8" opacity="0.6"/>
+  <circle cx="290" cy="210" r="20" fill="#FBBF24"/>
+  <circle cx="860" cy="440" r="20" fill="#FBBF24"/>
+  <circle cx="380" cy="470" r="18" fill="#F43F5E"/>
+  <circle cx="740" cy="220" r="18" fill="#F43F5E"/>
+  <circle cx="940" cy="290" r="18" fill="#F43F5E"/>
+  <rect x="90" y="90" width="380" height="44" rx="10" fill="#111318" stroke="#FF812E"/>
+  <text x="112" y="119" fill="#F5F6F8" font-family="Segoe UI, sans-serif" font-size="20" font-weight="700">ฉากเตาหลอมชั้น 2 — โหมดแดชอมตะ</text>
+</svg>

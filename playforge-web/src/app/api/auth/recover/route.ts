@@ -1,0 +1,102 @@
+import crypto from "node:crypto";
+import { NextResponse } from "next/server";
+import { hashPassword } from "@/lib/auth";
+import { APP_CONFIG } from "@/lib/config";
+import { nowIso, writeAuditLog } from "@/lib/db";
+import { getDb } from "@/lib/seed";
+
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json()) as {
+      action?: "request" | "reset";
+      email?: string;
+      code?: string;
+      newPassword?: string;
+    };
+
+    const db = getDb();
+    const email = (body.email ?? "").trim().toLowerCase();
+    if (!email) {
+      return NextResponse.json({ error: "กรุณาระบุอีเมลของบัญชี" }, { status: 400 });
+    }
+
+    if (body.action === "reset") {
+      const code = (body.code ?? "").trim();
+      const newPassword = body.newPassword ?? "";
+      if (!code || newPassword.length < 8) {
+        return NextResponse.json(
+          { error: "กรุณากรอกรหัสกู้บัญชีและรหัสผ่านใหม่อย่างน้อย 8 ตัวอักษร" },
+          { status: 400 }
+        );
+      }
+
+      const user = db
+        .prepare(
+          `SELECT id, role, reset_token, reset_token_expires_at FROM profiles WHERE email = ?`
+        )
+        .get(email) as
+        | { id: string; role: string; reset_token: string | null; reset_token_expires_at: string | null }
+        | undefined;
+
+      if (
+        !user ||
+        !user.reset_token ||
+        user.reset_token !== code ||
+        !user.reset_token_expires_at ||
+        new Date(user.reset_token_expires_at).getTime() < Date.now()
+      ) {
+        return NextResponse.json({ error: "รหัสกู้บัญชีไม่ถูกต้องหรือหมดอายุแล้ว" }, { status: 400 });
+      }
+
+      const now = nowIso();
+      db.prepare(
+        `UPDATE profiles
+         SET password_hash = ?, reset_token = NULL, reset_token_expires_at = NULL, updated_at = ?
+         WHERE id = ?`
+      ).run(hashPassword(newPassword), now, user.id);
+
+      // Invalidate old sessions after password reset
+      db.prepare(`DELETE FROM sessions WHERE user_id = ?`).run(user.id);
+
+      writeAuditLog(db, {
+        actorId: user.id,
+        actorRole: user.role,
+        action: "auth.password_reset",
+        targetType: "profile",
+        targetId: user.id,
+        reason: "รีเซ็ตรหัสผ่านผ่านรหัสกู้บัญชี",
+      });
+
+      return NextResponse.json({ ok: true, message: "ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว กรุณาเข้าสู่ระบบอีกครั้ง" });
+    }
+
+    // Default: request recovery code
+    const user = db.prepare(`SELECT id, role FROM profiles WHERE email = ?`).get(email) as
+      | { id: string; role: string }
+      | undefined;
+
+    if (!user) {
+      // Do not leak account existence in live mode; provide helpful feedback in mock dev mode
+      return NextResponse.json({
+        ok: true,
+        message: "หากอีเมลนี้อยู่ในระบบ ระบบจะสร้างรหัสกู้บัญชีให้เรียบร้อย",
+      });
+    }
+
+    const code = `PF-${crypto.randomInt(100000, 999999)}`;
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    db.prepare(
+      `UPDATE profiles SET reset_token = ?, reset_token_expires_at = ?, updated_at = ? WHERE id = ?`
+    ).run(code, expiresAt, nowIso(), user.id);
+
+    return NextResponse.json({
+      ok: true,
+      message: "สร้างรหัสกู้บัญชีเรียบร้อยแล้ว (มีอายุ 15 นาที)",
+      // Shown ONLY in mock local dev mode since no real email service is connected in Phase 1
+      mockRecoveryCode: APP_CONFIG.mode === "mock" ? code : undefined,
+      expiresAt,
+    });
+  } catch {
+    return NextResponse.json({ error: "ไม่สามารถดำเนินการกู้บัญชีได้" }, { status: 500 });
+  }
+}

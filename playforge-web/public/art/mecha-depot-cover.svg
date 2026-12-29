@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="mb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="60%" stop-color="#1f2937"/>
+      <stop offset="100%" stop-color="#111318"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#mb)"/>
+  <circle cx="900" cy="340" r="155" fill="none" stroke="#22D3EE" stroke-width="4" stroke-dasharray="16 10" opacity="0.5"/>
+  <circle cx="900" cy="340" r="65" fill="#20242C" stroke="#FF812E" stroke-width="6"/>
+  <line x1="900" y1="340" x2="1040" y2="245" stroke="#22D3EE" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="1070" cy="220" r="18" fill="#F43F5E"/>
+  <circle cx="770" cy="195" r="16" fill="#F43F5E"/>
+  <rect x="68" y="64" width="210" height="36" rx="18" fill="#22D3EE"/>
+  <text x="173" y="88" fill="#111318" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">GAME #00003 • WEB ONLY</text>
+  <text x="68" y="290" fill="#F5F6F8" font-family="Segoe UI, sans-serif" font-size="54" font-weight="800">โกดังจักรกล 2099</text>
+  <text x="68" y="352" fill="#FF812E" font-family="Segoe UI, sans-serif" font-size="34" font-weight="700">MECHA DEPOT 2099</text>
+  <text x="68" y="410" fill="#CBD5E1" font-family="Segoe UI, sans-serif" font-size="22">อาร์เคดป้อมป้องกัน • ราคาประหยัด ฿49 เล่นบนเว็บได้ทันที</text>
+  <text x="68" y="618" fill="#94A3B8" font-family="Segoe UI, sans-serif" font-size="18">สยามพิกเซล เวิร์กส์ • PLAYFORGE MOCK SAMPLE</text>
+</svg>

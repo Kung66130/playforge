@@ -1,0 +1,892 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { formatBaht } from "@/lib/money";
+
+interface SellerProfile {
+  id: string;
+  studio_name: string;
+  slug: string;
+  bio: string;
+  contact_email: string;
+  contact_phone: string;
+  kyc_status?: string;
+  status: string;
+  review_note: string | null;
+}
+
+interface StudioBuild {
+  id: string;
+  version: string;
+  platform: "windows" | "web";
+  build_type: "demo" | "full";
+  storage_zone: string;
+  file_name: string;
+  file_size_bytes: number;
+  sha256_hash: string;
+  scan_status: string;
+  scan_detail: string | null;
+  review_status: string;
+  review_note: string | null;
+  is_active: number;
+  changelog: string;
+  created_at: string;
+}
+
+interface StudioGame {
+  id: string;
+  game_code: string;
+  slug: string;
+  title: string;
+  tagline: string;
+  description: string;
+  category: string;
+  price_satang: number;
+  status: string;
+  review_note: string | null;
+  rights_declaration: string;
+  ai_disclosure: string;
+  platform_coverage_note: string;
+  builds: StudioBuild[];
+}
+
+interface ReportData {
+  summary: {
+    grossSalesSatang: number;
+    refundsSatang: number;
+    platformShareSatang: number;
+    pendingPayoutSatang: number;
+    paidOutSatang: number;
+  };
+  entries: {
+    id: string;
+    order_no: string | null;
+    game_title: string | null;
+    entry_type: string;
+    amount_satang: number;
+    note: string;
+    created_at: string;
+  }[];
+  payouts: {
+    id: string;
+    payout_no: string;
+    net_payout_satang: number;
+    status: string;
+    provider_transfer_ref: string | null;
+    created_at: string;
+  }[];
+}
+
+const COVER_OPTIONS = [
+  { label: "Ember Forge (ส้ม-ดำ)", value: "/art/ember-knight-cover.svg" },
+  { label: "Starpath (น้ำเงิน-ดาว)", value: "/art/starpath-cover.svg" },
+  { label: "Mecha Depot (ไซไฟ)", value: "/art/mecha-depot-cover.svg" },
+  { label: "Sky Spire (กลยุทธ์ฟ้า)", value: "/art/sky-spire-cover.svg" },
+  { label: "Midnight Kitchen (ครัวไทย)", value: "/art/midnight-kitchen-cover.svg" },
+];
+
+export function StudioClient() {
+  const [authUser, setAuthUser] = useState<{ id: string; email: string; display_name: string; role: string } | null>(null);
+  const [seller, setSeller] = useState<SellerProfile | null>(null);
+  const [games, setGames] = useState<StudioGame[]>([]);
+  const [report, setReport] = useState<ReportData | null>(null);
+  const [tab, setTab] = useState<"games" | "builds" | "report">("games");
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  // Seller Application Form
+  const [studioName, setStudioName] = useState("");
+  const [bio, setBio] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [payoutNote, setPayoutNote] = useState("");
+  const [rightsStmt, setRightsStmt] = useState("ยืนยันว่าเป็นเจ้าของสิทธิ์หรือมีใบอนุญาตเผยแพร่เชิงพาณิชย์ถูกต้อง");
+
+  // New Draft Game Form
+  const [newTitle, setNewTitle] = useState("");
+  const [newTagline, setNewTagline] = useState("");
+  const [newDesc, setNewDesc] = useState("");
+  const [newCategory, setNewCategory] = useState("แอ็กชัน");
+  const [newPrice, setNewPrice] = useState("149");
+  const [newCover, setNewCover] = useState("/art/ember-knight-cover.svg");
+  const [newCoverage, setNewCoverage] = useState("ราคาเดียวครอบคลุม Windows + เกมเว็บเต็มรูปแบบ");
+  const [newAiDisc, setNewAiDisc] = useState("ไม่ได้ใช้ AI ในชิ้นงานหลัก");
+
+  // Upload Build Form
+  const [selectedGameId, setSelectedGameId] = useState("");
+  const [buildVersion, setBuildVersion] = useState("1.0.0");
+  const [buildPlatform, setBuildPlatform] = useState<"windows" | "web">("windows");
+  const [buildType, setBuildType] = useState<"demo" | "full">("full");
+  const [buildChangelog, setBuildChangelog] = useState("");
+  const [buildRightsOk, setBuildRightsOk] = useState(true);
+  const [buildFile, setBuildFile] = useState<File | null>(null);
+  const [mockScanTrigger, setMockScanTrigger] = useState<"clean" | "infected" | "scanfail">("clean");
+
+  // Report date range
+  const [fromDate, setFromDate] = useState("2025-01-01");
+  const [toDate, setToDate] = useState("2027-12-31");
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    const meRes = await fetch("/api/auth/me");
+    const meData = await meRes.json();
+    setAuthUser(meData.user ?? null);
+    setSeller(meData.seller ?? null);
+    if (meData.user?.email) {
+      setContactEmail((prev) => prev || meData.user.email);
+    }
+
+    if (meData.seller?.status === "approved") {
+      const [gRes, rRes] = await Promise.all([
+        fetch("/api/studio/games"),
+        fetch(`/api/studio/report?from=${fromDate}&to=${toDate}`),
+      ]);
+      if (gRes.ok) {
+        const gData = await gRes.json();
+        setGames(gData.games ?? []);
+        if (gData.games?.length && !selectedGameId) {
+          setSelectedGameId(gData.games[0].id);
+        }
+      }
+      if (rRes.ok) {
+        setReport(await rRes.json());
+      }
+    }
+    setLoading(false);
+  }, [fromDate, toDate, selectedGameId]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me").then(async (meRes) => {
+      if (!active) return;
+      const meData = await meRes.json();
+      setAuthUser(meData.user ?? null);
+      setSeller(meData.seller ?? null);
+      if (meData.user?.email) {
+        setContactEmail((prev) => prev || meData.user.email);
+      }
+      if (meData.seller?.status === "approved") {
+        const [gRes, rRes] = await Promise.all([
+          fetch("/api/studio/games"),
+          fetch(`/api/studio/report?from=${fromDate}&to=${toDate}`),
+        ]);
+        if (!active) return;
+        if (gRes.ok) {
+          const gData = await gRes.json();
+          setGames(gData.games ?? []);
+          if (gData.games?.length) {
+            setSelectedGameId((prev) => prev || gData.games[0].id);
+          }
+        }
+        if (rRes.ok) {
+          setReport(await rRes.json());
+        }
+      }
+      if (active) setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [fromDate, toDate]);
+
+  async function handleApplySeller(e: FormEvent) {
+    e.preventDefault();
+    setMsg(null);
+    const res = await fetch("/api/sellers/apply", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        studioName,
+        bio,
+        contactEmail,
+        contactPhone,
+        payoutAccountNote: payoutNote,
+        rightsStatement: rightsStmt,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setMsg({ type: "err", text: data.error || "ส่งคำขอเปิดร้านไม่สำเร็จ" });
+    } else {
+      setMsg({ type: "ok", text: "ส่งคำขอเปิดร้านผู้พัฒนาเรียบร้อยแล้ว (สถานะ: รอผู้ดูแลตรวจสอบ)" });
+      loadAll();
+    }
+  }
+
+  async function handleCreateGame(e: FormEvent) {
+    e.preventDefault();
+    setMsg(null);
+    const res = await fetch("/api/studio/games", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        title: newTitle,
+        tagline: newTagline,
+        description: newDesc,
+        category: newCategory,
+        priceBaht: Number(newPrice),
+        coverImageUrl: newCover,
+        platformCoverageNote: newCoverage,
+        aiDisclosure: newAiDisc,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setMsg({ type: "err", text: data.error || "สร้างร่างเกมไม่สำเร็จ" });
+    } else {
+      setMsg({ type: "ok", text: `บันทึกร่างเกม "${data.game.title}" เรียบร้อยแล้ว (ยังไม่แสดงบนหน้าร้านจนกว่าจะส่งตรวจและอนุมัติ)` });
+      setNewTitle("");
+      setNewTagline("");
+      setNewDesc("");
+      loadAll();
+    }
+  }
+
+  async function handleSubmitGameForReview(gameId: string) {
+    setMsg(null);
+    const res = await fetch(`/api/studio/games/${gameId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "submit" }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setMsg({ type: "err", text: data.error || "ส่งตรวจไม่สำเร็จ" });
+    } else {
+      setMsg({ type: "ok", text: "ส่งเกมเข้าคิวตรวจผู้ดูแลระบบแล้ว" });
+      loadAll();
+    }
+  }
+
+  async function handleUploadBuild(e: FormEvent) {
+    e.preventDefault();
+    if (!selectedGameId) return;
+    setMsg(null);
+
+    let res: Response;
+    if (buildFile) {
+      const fd = new FormData();
+      fd.append("version", buildVersion);
+      fd.append("platform", buildPlatform);
+      fd.append("buildType", buildType);
+      fd.append("changelog", buildChangelog);
+      fd.append("rightsConfirmed", String(buildRightsOk));
+      fd.append("file", buildFile);
+      res = await fetch(`/api/games/${selectedGameId}/builds`, {
+        method: "POST",
+        body: fd,
+      });
+    } else {
+      // Quick sample package upload (supports clean / infected / scanfail testing)
+      const contentText =
+        mockScanTrigger === "infected"
+          ? "PLAYFORGE_TEST_INFECTED_SAMPLE"
+          : mockScanTrigger === "scanfail"
+            ? "PLAYFORGE_TEST_SCAN_FAIL_SAMPLE"
+            : undefined;
+      res = await fetch(`/api/games/${selectedGameId}/builds`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          version: buildVersion,
+          platform: buildPlatform,
+          buildType,
+          changelog: buildChangelog || `อัปเดตเวอร์ชัน ${buildVersion}`,
+          rightsConfirmed: buildRightsOk,
+          contentText,
+        }),
+      });
+    }
+
+    const data = await res.json();
+    if (!res.ok) {
+      setMsg({ type: "err", text: data.error || "อัปโหลดบิลด์ไม่สำเร็จ" });
+    } else {
+      setMsg({
+        type: data.build.scan_status === "clean" ? "ok" : "err",
+        text: `อัปโหลด v${data.build.version} เข้าพื้นที่กักกัน (Quarantine) แล้ว • ผลสแกน: ${data.build.scan_status} • สถานะตรวจ: ${data.build.review_status}`,
+      });
+      setBuildFile(null);
+      setBuildChangelog("");
+      loadAll();
+    }
+  }
+
+  async function handleRollback(gameId: string, targetBuildId: string, version: string) {
+    setMsg(null);
+    const res = await fetch(`/api/games/${gameId}/builds`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        targetBuildId,
+        reason: `ผู้พัฒนาย้อนรุ่นกลับไปใช้ v${version} ที่เคยผ่านการตรวจสอบแล้ว`,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setMsg({ type: "err", text: data.error || "ย้อนรุ่นไม่สำเร็จ" });
+    } else {
+      setMsg({ type: "ok", text: `ย้อนรุ่นหลักกลับไปยัง v${version} เรียบร้อยแล้ว` });
+      loadAll();
+    }
+  }
+
+  if (loading) {
+    return <div className="pf-card rounded-2xl p-8 text-center text-sm text-[#A6B0C3]">กำลังโหลดพอร์ทัลผู้พัฒนา...</div>;
+  }
+
+  if (!authUser) {
+    return (
+      <div className="pf-card mx-auto max-w-xl rounded-2xl p-8 text-center">
+        <h1 className="text-xl font-extrabold text-[#F5F6F8]">Playforge Studio สำหรับนักพัฒนาเกม</h1>
+        <p className="mt-2 text-sm text-[#A6B0C3]">
+          เข้าสู่ระบบเพื่อสมัครเปิดร้านผู้พัฒนา สร้างหน้าเกม อัปโหลดบิลด์ และติดตามรายงานยอดขาย
+        </p>
+        <Link href="/auth" className="pf-btn-primary mt-5 inline-block rounded-xl px-6 py-3 text-sm">
+          เข้าสู่ระบบ / ทดลองบัญชีผู้ขาย
+        </Link>
+      </div>
+    );
+  }
+
+  // Not yet approved seller -> Show application & approval status tracker
+  if (!seller || seller.status !== "approved") {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <div className="pf-card rounded-2xl p-6">
+          <h1 className="text-2xl font-extrabold text-[#F5F6F8]">สมัครเปิดร้านผู้พัฒนาบน Playforge</h1>
+          <p className="mt-1 text-xs text-[#A6B0C3]">
+            ผู้ขายทุกคนต้องยื่นข้อมูลร้าน ช่องทางติดต่อ และคำรับรองสิทธิ์การเผยแพร่ เพื่อรอผู้ดูแลอนุมัติก่อนจึงจะสร้างเกมได้
+          </p>
+
+          {seller && (
+            <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-950/40 p-4 text-xs">
+              <div className="font-bold text-amber-200">
+                สถานะคำขอร้าน &quot;{seller.studio_name}&quot;:{" "}
+                <span className="uppercase">{seller.status}</span>
+              </div>
+              {seller.review_note && (
+                <p className="mt-1 text-amber-100">เหตุผลจากผู้ดูแล: {seller.review_note}</p>
+              )}
+              {seller.status === "pending" && (
+                <p className="mt-1 text-[#D4DBE8]">
+                  คำขอของคุณอยู่ในคิวรอตรวจ (บัญชีทั่วไปไม่สามารถอนุมัติร้านตนเองได้ — ต้องอนุมัติจากบัญชี Admin ที่หน้า /admin)
+                </p>
+              )}
+            </div>
+          )}
+
+          {(!seller || seller.status === "rejected") && (
+            <form onSubmit={handleApplySeller} className="mt-5 space-y-4 text-sm">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#A6B0C3]">ชื่อร้าน / สตูดิโอ *</label>
+                <input
+                  required
+                  minLength={2}
+                  value={studioName}
+                  onChange={(e) => setStudioName(e.target.value)}
+                  placeholder="เช่น อินดี้ไทยเกมส์ สตูดิโอ"
+                  className="w-full rounded-xl border border-[#2E3442] bg-[#111318] px-3.5 py-2.5 text-[#F5F6F8]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#A6B0C3]">แนะนำสตูดิโอ</label>
+                <textarea
+                  rows={2}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  className="w-full rounded-xl border border-[#2E3442] bg-[#111318] p-3 text-[#F5F6F8]"
+                />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#A6B0C3]">อีเมลติดต่อ *</label>
+                  <input
+                    required
+                    type="email"
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    className="w-full rounded-xl border border-[#2E3442] bg-[#111318] px-3.5 py-2.5 text-[#F5F6F8]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#A6B0C3]">เบอร์โทรติดต่อ</label>
+                  <input
+                    value={contactPhone}
+                    onChange={(e) => setContactPhone(e.target.value)}
+                    placeholder="08x-xxx-xxxx"
+                    className="w-full rounded-xl border border-[#2E3442] bg-[#111318] px-3.5 py-2.5 text-[#F5F6F8]"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#A6B0C3]">ข้อมูลบัญชีรับเงิน (จำลอง Phase 1)</label>
+                <input
+                  value={payoutNote}
+                  onChange={(e) => setPayoutNote(e.target.value)}
+                  placeholder="บันทึกไว้รอเชื่อม KYC จริงใน Phase 2"
+                  className="w-full rounded-xl border border-[#2E3442] bg-[#111318] px-3.5 py-2.5 text-[#F5F6F8]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#A6B0C3]">คำรับรองสิทธิ์การเผยแพร่เชิงพาณิชย์ *</label>
+                <textarea
+                  required
+                  rows={2}
+                  value={rightsStmt}
+                  onChange={(e) => setRightsStmt(e.target.value)}
+                  className="w-full rounded-xl border border-[#2E3442] bg-[#111318] p-3 text-[#F5F6F8]"
+                />
+              </div>
+              <button type="submit" className="pf-btn-primary w-full rounded-xl px-5 py-3 text-sm">
+                ส่งคำขอเปิดร้านผู้พัฒนา
+              </button>
+            </form>
+          )}
+
+          {msg && (
+            <p className={`mt-4 text-xs ${msg.type === "ok" ? "text-emerald-400" : "text-rose-400"}`}>
+              {msg.text}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Studio Header */}
+      <div className="pf-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-bold text-emerald-300">
+              ร้านผู้พัฒนาอนุมัติแล้ว
+            </span>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                seller.kyc_status === "verified"
+                  ? "bg-sky-500/20 text-sky-300"
+                  : "bg-amber-500/20 text-amber-200"
+              }`}
+            >
+              KYC: {seller.kyc_status}
+            </span>
+          </div>
+          <h1 className="mt-1.5 text-2xl font-extrabold text-[#F5F6F8]">{seller.studio_name}</h1>
+          <p className="text-xs text-[#A6B0C3]">{seller.bio}</p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: "games", label: `เกมของร้าน (${games.length})` },
+            { id: "builds", label: "อัปโหลดบิลด์ & ย้อนรุ่น" },
+            { id: "report", label: "รายงานยอดขาย & รอบจ่าย" },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id as "games" | "builds" | "report")}
+              className={`rounded-xl px-4 py-2 text-xs font-bold ${
+                tab === t.id
+                  ? "bg-[#FF812E] text-[#111318]"
+                  : "border border-[#2E3442] bg-[#161920] text-[#D4DBE8]"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {msg && (
+        <div
+          role="status"
+          className={`rounded-xl border p-3.5 text-xs ${
+            msg.type === "ok"
+              ? "border-emerald-500/40 bg-emerald-950/50 text-emerald-200"
+              : "border-rose-500/40 bg-rose-950/50 text-rose-200"
+          }`}
+        >
+          {msg.text}
+        </div>
+      )}
+
+      {/* TAB 1: MY GAMES */}
+      {tab === "games" && (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <form onSubmit={handleCreateGame} className="pf-card space-y-3 rounded-2xl p-5 text-xs lg:col-span-5">
+            <h2 className="text-base font-extrabold text-[#F5F6F8]">สร้างร่างเกมใหม่</h2>
+            <p className="text-[#A6B0C3]">เกมใหม่จะถูกบันทึกเป็น &quot;ฉบับร่าง&quot; และยังไม่แสดงบนหน้าร้านจนกว่าผู้ดูแลจะอนุมัติ</p>
+
+            <div>
+              <label className="mb-1 block text-[#A6B0C3]">ชื่อเกม *</label>
+              <input
+                required
+                minLength={2}
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="เช่น ดาบเพลิงแห่งสยาม"
+                className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-sm text-[#F5F6F8]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[#A6B0C3]">คำโปรยสั้นๆ</label>
+              <input
+                value={newTagline}
+                onChange={(e) => setNewTagline(e.target.value)}
+                className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-sm text-[#F5F6F8]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[#A6B0C3]">รายละเอียดเกม *</label>
+              <textarea
+                required
+                minLength={10}
+                rows={3}
+                value={newDesc}
+                onChange={(e) => setNewDesc(e.target.value)}
+                className="w-full rounded-lg border border-[#2E3442] bg-[#111318] p-2.5 text-sm text-[#F5F6F8]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-[#A6B0C3]">หมวดหมู่</label>
+                <select
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-[#F5F6F8]"
+                >
+                  <option value="แอ็กชัน">แอ็กชัน</option>
+                  <option value="ผจญภัย">ผจญภัย</option>
+                  <option value="อาร์เคด">อาร์เคด</option>
+                  <option value="วางแผนกลยุทธ์">วางแผนกลยุทธ์</option>
+                  <option value="จำลองสถานการณ์">จำลองสถานการณ์</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[#A6B0C3]">ราคา (บาท)</label>
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={newPrice}
+                  onChange={(e) => setNewPrice(e.target.value)}
+                  className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-[#F5F6F8]"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-[#A6B0C3]">ภาพปกตัวอย่าง</label>
+              <select
+                value={newCover}
+                onChange={(e) => setNewCover(e.target.value)}
+                className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-[#F5F6F8]"
+              >
+                {COVER_OPTIONS.map((c) => (
+                  <option key={c.value} value={c.value}>{c.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[#A6B0C3]">สิทธิ์แพลตฟอร์มต่อราคาเดียว</label>
+              <input
+                value={newCoverage}
+                onChange={(e) => setNewCoverage(e.target.value)}
+                className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-[#F5F6F8]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[#A6B0C3]">การเปิดเผยการใช้ AI (AI Disclosure)</label>
+              <input
+                value={newAiDisc}
+                onChange={(e) => setNewAiDisc(e.target.value)}
+                className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-[#F5F6F8]"
+              />
+            </div>
+            <button type="submit" className="pf-btn-primary w-full rounded-xl px-4 py-2.5 text-xs">
+              บันทึกร่างเกม
+            </button>
+          </form>
+
+          <div className="space-y-4 lg:col-span-7">
+            <h2 className="text-base font-extrabold text-[#F5F6F8]">รายการเกมของร้านคุณ</h2>
+            {games.map((g) => (
+              <div key={g.id} className="pf-card space-y-3 rounded-2xl p-5 text-xs">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[#A6B0C3]">#{g.game_code}</span>
+                      <span className="rounded bg-[#161920] px-2 py-0.5 font-bold uppercase text-[#FF812E]">
+                        {g.status}
+                      </span>
+                    </div>
+                    <h3 className="mt-1 text-base font-bold text-[#F5F6F8]">{g.title}</h3>
+                    <p className="text-[#A6B0C3]">{g.category} • {formatBaht(g.price_satang)} • บิลด์ทั้งหมด {g.builds.length} รุ่น</p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      href={`/games/${g.slug}`}
+                      className="rounded-lg border border-[#353D4F] bg-[#161920] px-3 py-1.5 font-semibold text-[#F5F6F8] hover:border-[#FF812E]"
+                    >
+                      ดูตัวอย่างหน้าเกม
+                    </Link>
+                    {(g.status === "draft" || g.status === "revision_requested") && (
+                      <button
+                        type="button"
+                        onClick={() => handleSubmitGameForReview(g.id)}
+                        className="pf-btn-primary rounded-lg px-3 py-1.5"
+                      >
+                        ส่งตรวจเผยแพร่
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {g.review_note && (
+                  <div className="rounded-xl border border-amber-500/40 bg-amber-950/30 p-3 text-amber-200">
+                    <strong>ความเห็นผู้ดูแล:</strong> {g.review_note}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: BUILDS UPLOAD & ROLLBACK */}
+      {tab === "builds" && (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <form onSubmit={handleUploadBuild} className="pf-card space-y-3 rounded-2xl p-5 text-xs lg:col-span-5">
+            <h2 className="text-base font-extrabold text-[#F5F6F8]">อัปโหลดบิลด์รุ่นใหม่ (เข้าสู่ Quarantine)</h2>
+            <p className="text-[#A6B0C3]">
+              ไฟล์ใหม่จะถูกแยกเก็บในพื้นที่รอตรวจพร้อมคำนวณ SHA-256 และสแกนมัลแวร์ ไม่ทับรุ่นที่ผู้เล่นใช้อยู่จนกว่าแอดมินจะอนุมัติ
+            </p>
+
+            <div>
+              <label className="mb-1 block text-[#A6B0C3]">เลือกเกม *</label>
+              <select
+                value={selectedGameId}
+                onChange={(e) => setSelectedGameId(e.target.value)}
+                className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-[#F5F6F8]"
+              >
+                {games.map((g) => (
+                  <option key={g.id} value={g.id}>#{g.game_code} {g.title}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="mb-1 block text-[#A6B0C3]">เวอร์ชัน *</label>
+                <input
+                  required
+                  value={buildVersion}
+                  onChange={(e) => setBuildVersion(e.target.value)}
+                  placeholder="1.2.1"
+                  className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-2.5 py-2 text-[#F5F6F8]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[#A6B0C3]">แพลตฟอร์ม</label>
+                <select
+                  value={buildPlatform}
+                  onChange={(e) => setBuildPlatform(e.target.value as "windows" | "web")}
+                  className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-2 py-2 text-[#F5F6F8]"
+                >
+                  <option value="windows">Windows (.zip)</option>
+                  <option value="web">Web (.html/.zip)</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[#A6B0C3]">ประเภท</label>
+                <select
+                  value={buildType}
+                  onChange={(e) => setBuildType(e.target.value as "demo" | "full")}
+                  className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-2 py-2 text-[#F5F6F8]"
+                >
+                  <option value="full">เกมเต็ม (Full)</option>
+                  <option value="demo">เดโม (Demo)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[#A6B0C3]">ไฟล์เกม (.zip หรือ .html — ถ้าไม่แนบจะสร้างไฟล์จำลองให้อัตโนมัติ)</label>
+              <input
+                type="file"
+                onChange={(e) => setBuildFile(e.target.files?.[0] ?? null)}
+                className="w-full rounded-lg border border-[#2E3442] bg-[#111318] p-2 text-[#F5F6F8]"
+              />
+            </div>
+
+            {!buildFile && (
+              <div>
+                <label className="mb-1 block text-[#A6B0C3]">โหมดสร้างไฟล์จำลองเพื่อทดสอบสแกนเนอร์</label>
+                <select
+                  value={mockScanTrigger}
+                  onChange={(e) => setMockScanTrigger(e.target.value as "clean" | "infected" | "scanfail")}
+                  className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-[#F5F6F8]"
+                >
+                  <option value="clean">ไฟล์ปกติ (MockClamAV = clean → ส่งเข้าคิวรอตรวจ)</option>
+                  <option value="infected">จำลองไฟล์ติดมัลแวร์ (EICAR → กักกัน/ปฏิเสธอัตโนมัติ)</option>
+                  <option value="scanfail">จำลองสแกนล้มเหลว (failed → เข้าถึงจากหน้าร้านไม่ได้)</option>
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label className="mb-1 block text-[#A6B0C3]">บันทึกการเปลี่ยนแปลง (Changelog)</label>
+              <textarea
+                rows={2}
+                value={buildChangelog}
+                onChange={(e) => setBuildChangelog(e.target.value)}
+                placeholder="เช่น แก้บั๊กและเพิ่มฉากใหม่"
+                className="w-full rounded-lg border border-[#2E3442] bg-[#111318] p-2 text-[#F5F6F8]"
+              />
+            </div>
+
+            <label className="flex items-center gap-2 text-[#D4DBE8]">
+              <input
+                type="checkbox"
+                checked={buildRightsOk}
+                onChange={(e) => setBuildRightsOk(e.target.checked)}
+                className="h-4 w-4 accent-[#FF812E]"
+              />
+              ยืนยันสิทธิ์การเผยแพร่และความปลอดภัยของบิลด์เวอร์ชันนี้
+            </label>
+
+            <button type="submit" className="pf-btn-primary w-full rounded-xl px-4 py-2.5 text-xs">
+              อัปโหลดเข้าสู่พื้นที่ Quarantine
+            </button>
+          </form>
+
+          <div className="space-y-4 lg:col-span-7">
+            <h2 className="text-base font-extrabold text-[#F5F6F8]">ประวัติรุ่นและการย้อนรุ่น (Rollback)</h2>
+            {games.map((g) => (
+              <div key={g.id} className="pf-card space-y-3 rounded-2xl p-5 text-xs">
+                <div className="font-bold text-[#F5F6F8]">#{g.game_code} {g.title}</div>
+                {g.builds.length === 0 ? (
+                  <p className="text-[#7D879B]">ยังไม่มีบิลด์</p>
+                ) : (
+                  <div className="space-y-2">
+                    {g.builds.map((b) => (
+                      <div
+                        key={b.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2E3442] bg-[#161920] p-3"
+                      >
+                        <div className="space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5 font-bold text-[#F5F6F8]">
+                            <span>{b.platform}/{b.build_type} v{b.version}</span>
+                            {b.is_active === 1 && (
+                              <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] text-emerald-300">
+                                ACTIVE
+                              </span>
+                            )}
+                            <span className="rounded bg-[#20242C] px-1.5 py-0.5 text-[10px] text-[#A6B0C3]">
+                              zone:{b.storage_zone}
+                            </span>
+                            <span className="rounded bg-[#20242C] px-1.5 py-0.5 text-[10px] text-[#FFB27A]">
+                              scan:{b.scan_status}
+                            </span>
+                            <span className="rounded bg-[#20242C] px-1.5 py-0.5 text-[10px] text-[#60A5FA]">
+                              review:{b.review_status}
+                            </span>
+                          </div>
+                          <p className="text-[#A6B0C3]">{b.changelog || b.file_name}</p>
+                          {b.review_note && <p className="text-amber-300">หมายเหตุ: {b.review_note}</p>}
+                        </div>
+
+                        {b.review_status === "approved" && b.storage_zone === "published" && b.is_active === 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRollback(g.id, b.id, b.version)}
+                            className="rounded-lg border border-[#FF812E] px-3 py-1.5 font-semibold text-[#FF812E] hover:bg-[#FF812E] hover:text-[#111318]"
+                          >
+                            ย้อนกลับมาใช้รุ่นนี้
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: SELLER REPORT */}
+      {tab === "report" && report && (
+        <div className="space-y-5">
+          <div className="pf-card flex flex-wrap items-end gap-3 rounded-2xl p-4 text-xs">
+            <div>
+              <label className="mb-1 block text-[#A6B0C3]">ตั้งแต่วันที่</label>
+              <input
+                type="date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                className="rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-1.5 text-[#F5F6F8]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[#A6B0C3]">ถึงวันที่</label>
+              <input
+                type="date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                className="rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-1.5 text-[#F5F6F8]"
+              />
+            </div>
+            <p className="text-[#7D879B]">ข้อมูลนี้แยกสิทธิ์เฉพาะร้านของคุณเท่านั้น ร้านอื่นไม่สามารถเปิดดูได้</p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {[
+              { label: "ยอดขายรวม", val: report.summary.grossSalesSatang, cls: "text-[#F5F6F8]" },
+              { label: "ยอดคืนเงิน", val: report.summary.refundsSatang, cls: "text-rose-400" },
+              { label: "ส่วนแบ่งแพลตฟอร์ม (15% จำลอง)", val: report.summary.platformShareSatang, cls: "text-amber-300" },
+              { label: "ยอดรอรับ (Pending Payout)", val: report.summary.pendingPayoutSatang, cls: "text-[#FF812E]" },
+              { label: "ยอดที่จัดรอบจ่ายแล้ว", val: report.summary.paidOutSatang, cls: "text-emerald-400" },
+            ].map((k) => (
+              <div key={k.label} className="pf-card rounded-xl p-4">
+                <div className="text-[11px] text-[#A6B0C3]">{k.label}</div>
+                <div className={`mt-1 text-xl font-extrabold ${k.cls}`}>{formatBaht(k.val, { alwaysDecimals: true })}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="pf-card overflow-x-auto rounded-2xl p-5">
+            <h3 className="mb-3 text-sm font-bold text-[#F5F6F8]">รายการบัญชีแยกตามธุรกรรม (หน่วยสตางค์)</h3>
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#2E3442] text-[#A6B0C3]">
+                <tr>
+                  <th className="py-2 pr-3">วันที่</th>
+                  <th className="py-2 pr-3">เลขคำสั่งซื้อ</th>
+                  <th className="py-2 pr-3">ประเภท</th>
+                  <th className="py-2 pr-3">หมายเหตุ</th>
+                  <th className="py-2 text-right">จำนวนเงิน</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#252A36]">
+                {report.entries.map((e) => (
+                  <tr key={e.id}>
+                    <td className="py-2 pr-3 text-[#A6B0C3]">{new Date(e.created_at).toLocaleDateString("th-TH")}</td>
+                    <td className="py-2 pr-3 font-mono text-[#F5F6F8]">{e.order_no ?? "-"}</td>
+                    <td className="py-2 pr-3 text-[#D4DBE8]">{e.entry_type}</td>
+                    <td className="py-2 pr-3 text-[#A6B0C3]">{e.note}</td>
+                    <td className={`py-2 text-right font-mono font-bold ${e.amount_satang >= 0 ? "text-emerald-300" : "text-rose-400"}`}>
+                      {formatBaht(e.amount_satang, { alwaysDecimals: true })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

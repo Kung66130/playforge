@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675">
+  <rect width="1200" height="675" fill="#111318"/>
+  <rect x="60" y="60" width="1080" height="555" rx="20" fill="#1a1418" stroke="#FF812E" stroke-width="2"/>
+  <circle cx="600" cy="338" r="170" fill="#FF812E" opacity="0.14"/>
+  <circle cx="600" cy="338" r="95" fill="#F43F5E" opacity="0.28"/>
+  <polygon points="600,210 660,338 600,466 540,338" fill="#FF812E"/>
+  <text x="600" y="560" fill="#F5F6F8" font-family="Segoe UI, sans-serif" font-size="24" font-weight="700" text-anchor="middle">อัปเดต v1.1.0 • ปรับสมดุลลูกไฟแมกมา + รองรับเล่นผ่านเว็บทันที</text>
+</svg>

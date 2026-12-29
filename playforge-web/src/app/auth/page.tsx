@@ -1,0 +1,300 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+
+const DEMO_ACCOUNTS = [
+  { email: "player1@playforge.local", pw: "Player1234!", label: "ผู้เล่น 1 (มีเกม #00001 ในคลังแล้ว)", role: "player" },
+  { email: "player2@playforge.local", pw: "Player1234!", label: "ผู้เล่น 2 (บัญชีว่างสำหรับทดสอบซื้อ)", role: "player" },
+  { email: "seller1@playforge.local", pw: "Seller1234!", label: "ผู้ขาย 1 — สตูดิโอเขี้ยวไฟ", role: "seller" },
+  { email: "seller2@playforge.local", pw: "Seller1234!", label: "ผู้ขาย 2 — เมฆาอินดี้ แล็บ", role: "seller" },
+  { email: "pending-seller@playforge.local", pw: "Seller1234!", label: "ผู้สมัครร้าน (สถานะรอตรวจ)", role: "player" },
+  { email: "admin@playforge.local", pw: "Admin1234!", label: "ผู้ดูแลระบบ Playforge", role: "admin" },
+];
+
+export default function AuthPage() {
+  const router = useRouter();
+  const [mode, setMode] = useState<"login" | "register" | "recover">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [isMockAccount, setIsMockAccount] = useState(false);
+
+  // Recovery states
+  const [recoveryCode, setRecoveryCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [mockCodeDisplay, setMockCodeDisplay] = useState<string | null>(null);
+
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  async function doLogin(targetEmail: string, targetPw: string) {
+    setBusy(true);
+    setMessage(null);
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: targetEmail, password: targetPw }),
+    });
+    const data = await res.json();
+    setBusy(false);
+    if (!res.ok) {
+      setMessage({ type: "err", text: data.error || "เข้าสู่ระบบไม่สำเร็จ" });
+      return;
+    }
+    const role = data.user?.role;
+    router.push(role === "admin" ? "/admin" : role === "seller" ? "/studio" : "/library");
+    router.refresh();
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (mode === "login") {
+      await doLogin(email, password);
+      return;
+    }
+
+    if (mode === "register") {
+      setBusy(true);
+      setMessage(null);
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, password, displayName, isMock: isMockAccount }),
+      });
+      const data = await res.json();
+      setBusy(false);
+      if (!res.ok) {
+        setMessage({ type: "err", text: data.error || "สมัครสมาชิกไม่สำเร็จ" });
+        return;
+      }
+      router.push("/library");
+      router.refresh();
+      return;
+    }
+
+    // Recovery mode
+    setBusy(true);
+    setMessage(null);
+    const action = recoveryCode.trim() ? "reset" : "request";
+    const res = await fetch("/api/auth/recover", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action,
+        email,
+        code: recoveryCode,
+        newPassword,
+      }),
+    });
+    const data = await res.json();
+    setBusy(false);
+    if (!res.ok) {
+      setMessage({ type: "err", text: data.error || "กู้บัญชีไม่สำเร็จ" });
+      return;
+    }
+    if (data.mockRecoveryCode) {
+      setMockCodeDisplay(data.mockRecoveryCode);
+      setRecoveryCode(data.mockRecoveryCode);
+    }
+    setMessage({ type: "ok", text: data.message });
+    if (action === "reset") {
+      setMode("login");
+    }
+  }
+
+  return (
+    <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-12">
+      {/* Main Form */}
+      <section className="pf-card rounded-2xl p-6 lg:col-span-7">
+        <div className="mb-5 flex flex-wrap gap-2 border-b border-[#2E3442] pb-4">
+          {[
+            { id: "login", label: "เข้าสู่ระบบ" },
+            { id: "register", label: "สมัครสมาชิกใหม่" },
+            { id: "recover", label: "กู้คืนบัญชี" },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setMode(t.id as "login" | "register" | "recover");
+                setMessage(null);
+              }}
+              className={`rounded-xl px-4 py-2 text-xs font-bold ${
+                mode === t.id
+                  ? "bg-[#FF812E] text-[#111318]"
+                  : "border border-[#2E3442] bg-[#161920] text-[#D4DBE8]"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {mode === "register" && (
+            <div>
+              <label htmlFor="auth-name" className="mb-1 block text-xs font-semibold text-[#A6B0C3]">
+                ชื่อแสดงผล (Display Name)
+              </label>
+              <input
+                id="auth-name"
+                required
+                minLength={2}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="เช่น ก้องภพ"
+                className="w-full rounded-xl border border-[#2E3442] bg-[#111318] px-3.5 py-2.5 text-sm text-[#F5F6F8]"
+              />
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="auth-email" className="mb-1 block text-xs font-semibold text-[#A6B0C3]">
+              อีเมล
+            </label>
+            <input
+              id="auth-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
+              className="w-full rounded-xl border border-[#2E3442] bg-[#111318] px-3.5 py-2.5 text-sm text-[#F5F6F8]"
+            />
+          </div>
+
+          {mode !== "recover" && (
+            <div>
+              <label htmlFor="auth-password" className="mb-1 block text-xs font-semibold text-[#A6B0C3]">
+                รหัสผ่าน {mode === "register" ? "(อย่างน้อย 8 ตัวอักษร)" : ""}
+              </label>
+              <input
+                id="auth-password"
+                type="password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full rounded-xl border border-[#2E3442] bg-[#111318] px-3.5 py-2.5 text-sm text-[#F5F6F8]"
+              />
+            </div>
+          )}
+
+          {mode === "register" && (
+            <label className="flex items-start gap-2.5 rounded-xl border border-[#2E3442] bg-[#161920] p-3 text-xs text-[#D4DBE8]">
+              <input
+                type="checkbox"
+                checked={isMockAccount}
+                onChange={(e) => setIsMockAccount(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[#FF812E]"
+              />
+              <span>
+                ระบุว่าเป็นบัญชีจำลอง (ถ้าไม่ติ๊ก จะถูกนับเป็น <strong>ผู้ทดสอบจริง Closed Beta</strong> แยกจากบัญชีจำลองในรายงานสัปดาห์ที่ 8)
+              </span>
+            </label>
+          )}
+
+          {mode === "recover" && (
+            <div className="space-y-3 rounded-xl border border-[#2E3442] bg-[#161920] p-4">
+              <p className="text-xs text-[#A6B0C3]">
+                ขั้นที่ 1: กรอกอีเมลแล้วกด &quot;ขอรหัสกู้บัญชี&quot; • ขั้นที่ 2: กรอกรหัสที่ได้รับพร้อมรหัสผ่านใหม่
+              </p>
+              {mockCodeDisplay && (
+                <div className="rounded-lg border border-[#FF812E]/50 bg-[#2A1D12] p-2.5 text-xs text-[#FDBA74]">
+                  รหัสกู้บัญชี (Mock Dev Mode): <strong className="font-mono text-[#FF812E]">{mockCodeDisplay}</strong>
+                </div>
+              )}
+              <div>
+                <label htmlFor="rec-code" className="mb-1 block text-xs text-[#A6B0C3]">
+                  รหัสกู้บัญชี (เว้นว่างไว้เพื่อขอรหัสใหม่)
+                </label>
+                <input
+                  id="rec-code"
+                  value={recoveryCode}
+                  onChange={(e) => setRecoveryCode(e.target.value)}
+                  placeholder="PF-123456"
+                  className="w-full rounded-xl border border-[#2E3442] bg-[#111318] px-3 py-2 text-sm text-[#F5F6F8]"
+                />
+              </div>
+              {recoveryCode.trim() && (
+                <div>
+                  <label htmlFor="rec-newpw" className="mb-1 block text-xs text-[#A6B0C3]">
+                    รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)
+                  </label>
+                  <input
+                    id="rec-newpw"
+                    type="password"
+                    minLength={8}
+                    required
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full rounded-xl border border-[#2E3442] bg-[#111318] px-3 py-2 text-sm text-[#F5F6F8]"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {message && (
+            <div
+              role="alert"
+              className={`rounded-xl border p-3 text-xs ${
+                message.type === "ok"
+                  ? "border-emerald-500/40 bg-emerald-950/50 text-emerald-200"
+                  : "border-rose-500/40 bg-rose-950/50 text-rose-200"
+              }`}
+            >
+              {message.text}
+            </div>
+          )}
+
+          <button type="submit" disabled={busy} className="pf-btn-primary w-full rounded-xl px-5 py-3 text-sm">
+            {busy
+              ? "กำลังดำเนินการ..."
+              : mode === "login"
+                ? "เข้าสู่ระบบ"
+                : mode === "register"
+                  ? "สมัครสมาชิก"
+                  : recoveryCode.trim()
+                    ? "ยืนยันตั้งรหัสผ่านใหม่"
+                    : "ขอรหัสกู้บัญชี"}
+          </button>
+        </form>
+      </section>
+
+      {/* Quick Phase 1 Mock Switcher */}
+      <aside className="pf-card space-y-3 rounded-2xl p-6 lg:col-span-5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-extrabold text-[#F5F6F8]">บัญชีทดลอง (Phase 1 Dev)</h2>
+          <span className="rounded bg-[#2A1D12] px-2 py-0.5 text-[10px] font-bold text-[#FF812E]">
+            MOCK ONLY
+          </span>
+        </div>
+        <p className="text-xs text-[#A6B0C3]">
+          คลิกเพื่อเข้าสู่ระบบทันทีสำหรับทดสอบบทบาท ผู้เล่น / ผู้ขาย / แอดมิน และสิทธิ์ข้ามบัญชี
+        </p>
+        <div className="space-y-2">
+          {DEMO_ACCOUNTS.map((acc) => (
+            <button
+              key={acc.email}
+              type="button"
+              disabled={busy}
+              onClick={() => doLogin(acc.email, acc.pw)}
+              className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#2E3442] bg-[#161920] px-3.5 py-2.5 text-left transition hover:border-[#FF812E]"
+            >
+              <div className="min-w-0">
+                <div className="truncate text-xs font-bold text-[#F5F6F8]">{acc.label}</div>
+                <div className="truncate font-mono text-[11px] text-[#8C96AA]">{acc.email}</div>
+              </div>
+              <span className="shrink-0 rounded bg-[#20242C] px-2 py-0.5 text-[10px] font-bold uppercase text-[#FF812E]">
+                {acc.role}
+              </span>
+            </button>
+          ))}
+        </div>
+      </aside>
+    </div>
+  );
+}

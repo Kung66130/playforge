@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141118"/>
+      <stop offset="55%" stop-color="#2b1710"/>
+      <stop offset="100%" stop-color="#111318"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="68%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#FF812E" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#EA580C" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#111318" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <rect width="1200" height="675" fill="url(#glow)"/>
+  <g opacity="0.16" stroke="#FF812E" stroke-width="1">
+    <path d="M0 540 L1200 540 M0 460 L1200 460 M0 380 L1200 380"/>
+    <path d="M200 380 L80 675 M450 380 L360 675 M750 380 L840 675 M1000 380 L1120 675"/>
+  </g>
+  <!-- Anvil & Forge Flame Silhouette -->
+  <g transform="translate(760, 140)">
+    <path d="M120 20 C165 95 225 145 190 245 C170 295 95 315 65 255 C35 195 75 110 120 20Z" fill="#FF812E" opacity="0.9"/>
+    <path d="M122 95 C148 145 178 180 155 242 C142 272 102 278 90 240 C78 200 100 145 122 95Z" fill="#FDE047"/>
+    <polygon points="10,320 250,320 225,375 35,375" fill="#20242C" stroke="#FF812E" stroke-width="4"/>
+    <rect x="65" y="375" width="130" height="55" rx="8" fill="#181C24" stroke="#475569" stroke-width="3"/>
+  </g>
+  <!-- Floating Ember Sparks -->
+  <g fill="#FBBF24">
+    <circle cx="670" cy="210" r="5"/><circle cx="715" cy="145" r="3"/><circle cx="1010" cy="230" r="6"/>
+    <circle cx="965" cy="135" r="4"/><circle cx="620" cy="340" r="4"/><circle cx="1060" cy="350" r="3"/>
+  </g>
+  <rect x="68" y="64" width="210" height="36" rx="18" fill="#FF812E"/>
+  <text x="173" y="88" fill="#111318" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">GAME #00001 • FEATURED</text>
+  <text x="68" y="290" fill="#F5F6F8" font-family="Segoe UI, sans-serif" font-size="56" font-weight="800">อัศวินเตาหลอม</text>
+  <text x="68" y="352" fill="#FF812E" font-family="Segoe UI, sans-serif" font-size="36" font-weight="700">EMBER KNIGHT: GENESIS</text>
+  <text x="68" y="410" fill="#CBD5E1" font-family="Segoe UI, sans-serif" font-size="22">แอ็กชันโร้กไลต์ • Windows v1.1 + Web Full + Web Demo</text>
+  <text x="68" y="618" fill="#94A3B8" font-family="Segoe UI, sans-serif" font-size="18">สตูดิโอเขี้ยวไฟ • PLAYFORGE MOCK SAMPLE</text>
+</svg>

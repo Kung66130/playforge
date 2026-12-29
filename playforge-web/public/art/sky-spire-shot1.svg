@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675">
+  <rect width="1200" height="675" fill="#111827"/>
+  <g transform="translate(200, 120)" stroke="#334155" stroke-width="2">
+    <rect x="0" y="0" width="100" height="100" fill="#1e293b"/><rect x="100" y="0" width="100" height="100" fill="#1e3a5f"/>
+    <rect x="200" y="0" width="100" height="100" fill="#1e3a5f"/><rect x="300" y="0" width="100" height="100" fill="#1e293b"/>
+    <rect x="400" y="0" width="100" height="100" fill="#1e293b"/><rect x="500" y="0" width="100" height="100" fill="#1e293b"/>
+    <rect x="600" y="0" width="100" height="100" fill="#1e293b"/><rect x="700" y="0" width="100" height="100" fill="#1e293b"/>
+    <circle cx="150" cy="150" r="34" fill="#60A5FA"/>
+    <rect x="520" y="120" width="60" height="60" rx="8" fill="#F43F5E"/>
+    <rect x="620" y="220" width="60" height="60" rx="8" fill="#F43F5E"/>
+  </g>
+  <text x="600" y="610" fill="#F5F6F8" font-family="Segoe UI, sans-serif" font-size="24" font-weight="700" text-anchor="middle">กระดานกลยุทธ์เกาะลอยฟ้า • รองรับดาวน์โหลด Windows v1.1 / v1.2</text>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675">
+  <rect width="1200" height="675" fill="#0f172a"/>
+  <g transform="translate(390, 125)">
+    <rect x="0" y="0" width="120" height="120" rx="14" fill="#38BDF8"/><rect x="145" y="0" width="120" height="120" rx="14" fill="#20242C" stroke="#38BDF8" stroke-width="3"/><rect x="290" y="0" width="120" height="120" rx="14" fill="#38BDF8"/>
+    <rect x="0" y="145" width="120" height="120" rx="14" fill="#20242C" stroke="#38BDF8" stroke-width="3"/><rect x="145" y="145" width="120" height="120" rx="14" fill="#FF812E"/><rect x="290" y="145" width="120" height="120" rx="14" fill="#20242C" stroke="#38BDF8" stroke-width="3"/>
+    <rect x="0" y="290" width="120" height="120" rx="14" fill="#38BDF8"/><rect x="145" y="290" width="120" height="120" rx="14" fill="#38BDF8"/><rect x="290" y="290" width="120" height="120" rx="14" fill="#20242C" stroke="#38BDF8" stroke-width="3"/>
+  </g>
+  <text x="600" y="610" fill="#F5F6F8" font-family="Segoe UI, sans-serif" font-size="24" font-weight="700" text-anchor="middle">ตัวอย่างกระดานปริศนากลุ่มดาว — เล่นได้ทันทีในเดโมเว็บ</text>
+</svg>

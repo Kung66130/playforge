@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="mk" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1b1318"/>
+      <stop offset="55%" stop-color="#311b15"/>
+      <stop offset="100%" stop-color="#111318"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#mk)"/>
+  <g transform="translate(800, 170)">
+    <circle cx="130" cy="180" r="115" fill="#20242C" stroke="#FB923C" stroke-width="6"/>
+    <circle cx="130" cy="180" r="78" fill="#34D399" opacity="0.22"/>
+    <path d="M85 110 Q100 60 85 20 M130 100 Q150 50 130 10 M175 110 Q190 60 175 20" stroke="#FDE047" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </g>
+  <rect x="68" y="64" width="180" height="36" rx="18" fill="#34D399"/>
+  <text x="158" y="88" fill="#111318" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">GAME #00005</text>
+  <text x="68" y="290" fill="#F5F6F8" font-family="Segoe UI, sans-serif" font-size="54" font-weight="800">ครัวราตรีบางกอก</text>
+  <text x="68" y="352" fill="#FB923C" font-family="Segoe UI, sans-serif" font-size="34" font-weight="700">BANGKOK MIDNIGHT KITCHEN</text>
+  <text x="68" y="410" fill="#CBD5E1" font-family="Segoe UI, sans-serif" font-size="22">จำลองร้านอาหารสตรีตฟู้ดไทย • Windows + Web Full + Web Demo</text>
+  <text x="68" y="618" fill="#94A3B8" font-family="Segoe UI, sans-serif" font-size="18">เมฆาอินดี้ แล็บ • PLAYFORGE MOCK SAMPLE</text>
+</svg>

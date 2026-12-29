@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="sb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1526"/>
+      <stop offset="60%" stop-color="#172544"/>
+      <stop offset="100%" stop-color="#111318"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#sb)"/>
+  <g stroke="#38BDF8" stroke-width="3" opacity="0.65">
+    <line x1="740" y1="150" x2="880" y2="230"/><line x1="880" y1="230" x2="1040" y2="180"/>
+    <line x1="880" y1="230" x2="820" y2="390"/><line x1="820" y1="390" x2="1010" y2="430"/>
+    <line x1="1010" y1="430" x2="1040" y2="180"/>
+  </g>
+  <g fill="#FDE047">
+    <circle cx="740" cy="150" r="10"/><circle cx="880" cy="230" r="14"/><circle cx="1040" cy="180" r="11"/>
+    <circle cx="820" cy="390" r="12"/><circle cx="1010" cy="430" r="13"/>
+  </g>
+  <rect x="68" y="64" width="180" height="36" rx="18" fill="#38BDF8"/>
+  <text x="158" y="88" fill="#111318" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">GAME #00002</text>
+  <text x="68" y="290" fill="#F5F6F8" font-family="Segoe UI, sans-serif" font-size="54" font-weight="800">เส้นทางแสงดาว</text>
+  <text x="68" y="352" fill="#38BDF8" font-family="Segoe UI, sans-serif" font-size="34" font-weight="700">STARPATH: SIAM CHRONICLES</text>
+  <text x="68" y="410" fill="#CBD5E1" font-family="Segoe UI, sans-serif" font-size="22">ผจญภัยไขปริศนากลุ่มดาว • Windows + Web Full + Web Demo</text>
+  <text x="68" y="618" fill="#94A3B8" font-family="Segoe UI, sans-serif" font-size="18">เมฆาอินดี้ แล็บ • PLAYFORGE MOCK SAMPLE</text>
+</svg>

@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+:root {
+  --pf-bg: #111318;
+  --pf-card: #20242c;
+  --pf-card-hover: #272c36;
+  --pf-border: #2e3442;
+  --pf-text: #f5f6f8;
+  --pf-muted: #a6b0c3;
+  --pf-accent: #ff812e;
+  --pf-accent-hover: #ff944d;
+}
+
+@theme inline {
+  --color-background: var(--pf-bg);
+  --color-foreground: var(--pf-text);
+}
+
+html,
+body {
+  background-color: var(--pf-bg);
+  color: var(--pf-text);
+  font-family: "Noto Sans Thai", "Sarabun", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+  overflow-x: clip;
+  min-height: 100%;
+}
+
+/* High-visibility keyboard focus ring */
+*:focus-visible {
+  outline: 2px solid #ff812e;
+  outline-offset: 2px;
+}
+
+.pf-btn-primary {
+  background-color: #ff812e;
+  color: #111318;
+  font-weight: 700;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.pf-btn-primary:hover:not(:disabled) {
+  background-color: #ff944d;
+}
+
+.pf-btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.pf-card {
+  background-color: #20242c;
+  border: 1px solid #2e3442;
+}
