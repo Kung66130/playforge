@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { PlayforgeLogo } from "./BrandLogo";
+import { NAV_LABELS, type Locale } from "@/lib/i18n";
 
 interface HeaderUser {
   id: string;
@@ -16,10 +17,13 @@ interface HeaderUser {
 export function SiteHeader({
   user,
   hasSellerProfile,
+  locale = "th",
 }: {
   user: HeaderUser | null;
   hasSellerProfile: boolean;
+  locale?: Locale;
 }) {
+  const t = NAV_LABELS[locale];
   const pathname = usePathname();
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -42,16 +46,16 @@ export function SiteHeader({
   }
 
   const navLinks = [
-    { href: "/", label: "ร้านค้า" },
-    { href: "/games", label: "ค้นหาเกม" },
-    { href: "/fest", label: "กิจกรรมเดโม" },
-    { href: "/wishlist", label: "รายการโปรด" },
-    { href: "/cart", label: "ตะกร้า" },
-    { href: "/library", label: "คลังเกม" },
-    { href: "/studio", label: hasSellerProfile ? "สตูดิโอ" : "สมัครผู้ขาย" },
+    { href: "/", label: t.store },
+    { href: "/games", label: t.browse },
+    { href: "/fest", label: t.fest },
+    { href: "/wishlist", label: t.wishlist },
+    { href: "/cart", label: t.cart },
+    { href: "/library", label: t.library },
+    { href: "/studio", label: hasSellerProfile ? t.studio : t.becomeSeller },
   ];
   if (user?.role === "admin") {
-    navLinks.push({ href: "/admin", label: "ผู้ดูแลระบบ" });
+    navLinks.push({ href: "/admin", label: t.admin });
   }
 
   return (
@@ -100,22 +104,22 @@ export function SiteHeader({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ค้นหาเกม..."
+              placeholder={t.searchPlaceholder}
               className="w-44 rounded-lg border border-[#2E3442] bg-[#20242C] px-3 py-1.5 pr-14 text-xs text-[#F5F6F8] placeholder-[#8C96AA] focus:border-[#FF812E] focus:outline-none xl:w-52"
             />
             <button
               type="submit"
               className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md bg-[#2D3340] px-2.5 py-0.5 text-xs font-semibold text-[#F5F6F8] hover:bg-[#FF812E] hover:text-[#111318]"
             >
-              ค้นหา
+              {t.searchBtn}
             </button>
           </form>
 
           {user ? (
             <div className="flex items-center gap-2">
               <Link
-                href={user.role === "admin" ? "/admin" : "/library"}
-                className="flex items-center gap-2 rounded-lg border border-[#2E3442] bg-[#20242C] px-3 py-1.5 text-xs"
+                href="/profile"
+                className="flex items-center gap-2 rounded-lg border border-[#2E3442] bg-[#20242C] px-3 py-1.5 text-xs hover:border-[#FF812E]"
               >
                 <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" />
                 <span className="max-w-[140px] truncate font-semibold text-[#F5F6F8]">
@@ -131,7 +135,7 @@ export function SiteHeader({
                 disabled={loggingOut}
                 className="rounded-lg border border-[#2E3442] px-3 py-1.5 text-xs font-medium text-[#D4DBE8] hover:border-[#FF812E] hover:text-[#F5F6F8]"
               >
-                ออกจากระบบ
+                {t.logout}
               </button>
             </div>
           ) : (
@@ -139,7 +143,7 @@ export function SiteHeader({
               href="/auth"
               className="pf-btn-primary rounded-lg px-4 py-2 text-sm"
             >
-              เข้าสู่ระบบ / สมัคร
+              {t.loginSignup}
             </Link>
           )}
         </div>
@@ -152,7 +156,7 @@ export function SiteHeader({
           aria-label="เปิดเมนูนำทาง"
           className="inline-flex shrink-0 items-center justify-center rounded-lg border border-[#2E3442] bg-[#20242C] px-3 py-2 text-xs font-semibold text-[#F5F6F8] xl:hidden"
         >
-          {mobileOpen ? "ปิดเมนู" : "เมนู"}
+          {mobileOpen ? t.closeMenu : t.menu}
         </button>
       </div>
 

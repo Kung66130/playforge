@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { getCurrentAuth } from "@/lib/auth";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { LOCALE_COOKIE_NAME, NAV_LABELS, normalizeLocale } from "@/lib/i18n";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -37,19 +39,23 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const auth = await getCurrentAuth();
+  const cookieStore = await cookies();
+  const locale = normalizeLocale(cookieStore.get(LOCALE_COOKIE_NAME)?.value);
+  const t = NAV_LABELS[locale];
 
   return (
-    <html lang="th">
+    <html lang={locale}>
       <body className="flex min-h-screen flex-col bg-[#111318] text-[#F5F6F8] antialiased">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#FF812E] focus:px-4 focus:py-2 focus:font-bold focus:text-[#111318]"
         >
-          ข้ามไปยังเนื้อหาหลัก
+          {t.skipToContent}
         </a>
         <SiteHeader
           user={auth?.user ?? null}
           hasSellerProfile={Boolean(auth?.seller)}
+          locale={locale}
         />
         <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
           {children}
