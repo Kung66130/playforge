@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentAuth } from "@/lib/auth";
 import { ProfileSettingsClient } from "@/components/ProfileSettingsClient";
-import { LOCALE_COOKIE_NAME, normalizeLocale } from "@/lib/i18n";
+import { LOCALE_COOKIE_NAME, ROLE_LABELS, normalizeLocale } from "@/lib/i18n";
 
 export default async function ProfilePage() {
   const auth = await getCurrentAuth();
@@ -55,8 +55,8 @@ export default async function ProfilePage() {
           </div>
           <div className="flex items-center justify-between gap-4">
             <dt className="text-[#9AA4B8]">{isEn ? "Role" : "บทบาท"}</dt>
-            <dd className="rounded bg-[#111318] px-2 py-0.5 text-xs font-semibold uppercase text-[#FF812E]">
-              {auth.user.role}
+            <dd className="rounded bg-[#111318] px-2 py-0.5 text-xs font-semibold text-[#FF812E]">
+              {ROLE_LABELS[locale][auth.user.role]}
             </dd>
           </div>
         </dl>

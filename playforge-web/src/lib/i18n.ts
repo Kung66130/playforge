@@ -6,6 +6,19 @@ export function normalizeLocale(raw: string | undefined | null): Locale {
   return raw === "en" ? "en" : "th";
 }
 
+export const ROLE_LABELS: Record<Locale, Record<"player" | "seller" | "admin", string>> = {
+  th: {
+    player: "ผู้เล่น",
+    seller: "ผู้พัฒนา",
+    admin: "ผู้ดูแลระบบ",
+  },
+  en: {
+    player: "Player",
+    seller: "Developer",
+    admin: "Admin",
+  },
+};
+
 export const NAV_LABELS: Record<
   Locale,
   {

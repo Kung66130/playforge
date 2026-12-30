@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { PlayforgeLogo } from "./BrandLogo";
-import { NAV_LABELS, type Locale } from "@/lib/i18n";
+import { NAV_LABELS, ROLE_LABELS, type Locale } from "@/lib/i18n";
 
 interface HeaderUser {
   id: string;
@@ -125,8 +125,8 @@ export function SiteHeader({
                 <span className="max-w-[140px] truncate font-semibold text-[#F5F6F8]">
                   {user.display_name}
                 </span>
-                <span className="rounded bg-[#111318] px-1.5 py-0.5 text-[10px] uppercase text-[#FF812E]">
-                  {user.role}
+                <span className="rounded bg-[#111318] px-1.5 py-0.5 text-[10px] text-[#FF812E]">
+                  {ROLE_LABELS[locale][user.role]}
                 </span>
               </Link>
               <button
@@ -168,11 +168,11 @@ export function SiteHeader({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ค้นหาเกม..."
+              placeholder={t.searchPlaceholder}
               className="min-w-0 flex-1 rounded-lg border border-[#2E3442] bg-[#20242C] px-3 py-2 text-sm text-[#F5F6F8] placeholder-[#8C96AA]"
             />
             <button type="submit" className="pf-btn-primary rounded-lg px-4 py-2 text-sm">
-              ค้นหา
+              {t.searchBtn}
             </button>
           </form>
 
@@ -192,15 +192,19 @@ export function SiteHeader({
           <div className="mt-3 border-t border-[#2E3442] pt-3">
             {user ? (
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-xs text-[#D4DBE8]">
-                  {user.display_name} ({user.role})
-                </span>
+                <Link
+                  href="/profile"
+                  onClick={() => setMobileOpen(false)}
+                  className="truncate text-xs text-[#D4DBE8] hover:text-[#FF812E]"
+                >
+                  {user.display_name} ({ROLE_LABELS[locale][user.role]})
+                </Link>
                 <button
                   type="button"
                   onClick={handleLogout}
                   className="rounded-lg border border-[#2E3442] px-3 py-1.5 text-xs text-[#F5F6F8]"
                 >
-                  ออกจากระบบ
+                  {t.logout}
                 </button>
               </div>
             ) : (
