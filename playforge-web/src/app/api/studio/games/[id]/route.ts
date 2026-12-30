@@ -1,10 +1,38 @@
 import { NextResponse } from "next/server";
 import { requireApprovedSeller } from "@/lib/auth";
-import { nowIso, writeAuditLog } from "@/lib/db";
+import { nowIso, withTransaction, writeAuditLog } from "@/lib/db";
 import { bahtToSatang } from "@/lib/money";
 import { APP_CONFIG } from "@/lib/config";
 import { getDb } from "@/lib/seed";
 import type { GameRow } from "@/lib/types";
+
+export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const guard = await requireApprovedSeller();
+  if (!guard.ok) return NextResponse.json({ error: guard.error }, { status: guard.status });
+
+  const { id } = await context.params;
+  const db = getDb();
+  const deleted = await withTransaction(db, async () => {
+    const result = await db.prepare(
+      "DELETE FROM games WHERE id = ? AND seller_id = ? AND status = 'draft'"
+    ).run(id, guard.seller.id);
+    if (!result.changes) return false;
+
+    await writeAuditLog(db, {
+      actorId: guard.auth.user.id,
+      actorRole: guard.auth.user.role,
+      action: "studio.game_draft_deleted",
+      targetType: "game",
+      targetId: id,
+    });
+    return true;
+  });
+
+  if (!deleted) {
+    return NextResponse.json({ error: "ลบได้เฉพาะฉบับร่างในร้านของคุณ" }, { status: 409 });
+  }
+  return NextResponse.json({ ok: true });
+}
 
 export async function PATCH(
   request: Request,

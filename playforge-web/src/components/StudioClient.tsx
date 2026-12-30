@@ -109,6 +109,7 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
   const [newCategory, setNewCategory] = useState("แอ็กชัน");
   const [newPrice, setNewPrice] = useState("149");
   const [showCreate, setShowCreate] = useState(false);
+  const [deletingDraft, setDeletingDraft] = useState<string | null>(null);
   const [newCover, setNewCover] = useState("");
   const [coverErr, setCoverErr] = useState<string | null>(null);
   const [coverFileName, setCoverFileName] = useState<string | null>(null);
@@ -322,6 +323,28 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
     } else {
       setMsg({ type: "ok", text: "ส่งเกมเข้าคิวตรวจผู้ดูแลระบบแล้ว" });
       loadAll();
+    }
+  }
+
+  async function handleDeleteDraft(game: StudioGame) {
+    if (deletingDraft || transfer) return;
+    if (!window.confirm(`ลบฉบับร่าง “${game.title}” หรือไม่? การลบนี้ย้อนกลับไม่ได้`)) return;
+    setDeletingDraft(game.id);
+    try {
+      const response = await fetch(`/api/studio/games/${encodeURIComponent(game.id)}`, { method: "DELETE" });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || "ลบฉบับร่างไม่สำเร็จ");
+      }
+      setGames((current) => current.filter((item) => item.id !== game.id));
+      if (selectedGameId === game.id) {
+        setSelectedGameId(games.find((item) => item.id !== game.id)?.id ?? "");
+      }
+      setMsg({ type: "ok", text: "ลบฉบับร่างแล้ว" });
+    } catch (error) {
+      setMsg({ type: "err", text: error instanceof Error ? error.message : "ลบฉบับร่างไม่สำเร็จ" });
+    } finally {
+      setDeletingDraft(null);
     }
   }
 
@@ -824,6 +847,13 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
+                    {g.status === "draft" && (
+                      <button type="button" disabled={!!deletingDraft || !!transfer}
+                        onClick={() => handleDeleteDraft(g)}
+                        className="rounded-lg border border-rose-500/40 px-3 py-1.5 font-semibold text-rose-200 disabled:opacity-50">
+                        {deletingDraft === g.id ? "กำลังลบ…" : "ลบฉบับร่าง"}
+                      </button>
+                    )}
                     <Link
                       href={`/games/${g.slug}`}
                       className="rounded-lg border border-[#353D4F] bg-[#161920] px-3 py-1.5 font-semibold text-[#F5F6F8] hover:border-[#FF812E]"

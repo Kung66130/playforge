@@ -90,8 +90,8 @@ export async function POST(request: Request) {
     }
 
     const db = getDb();
-    const countRow = await db.prepare(`SELECT COUNT(*) as cnt FROM games`).get() as { cnt: number };
-    const gameCode = String(countRow.cnt + 1).padStart(5, "0");
+    const codeRow = await db.prepare(`SELECT COALESCE(MAX(CAST(game_code AS BIGINT)), 0) AS last_code FROM games`).get() as { last_code: number };
+    const gameCode = String(codeRow.last_code + 1).padStart(5, "0");
     const gameId = newId();
     const slug = makeSlug(title);
     const now = nowIso();
