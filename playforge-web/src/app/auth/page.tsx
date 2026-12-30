@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
 
 const DEMO_ACCOUNTS = [
   { email: "player1@playforge.local", pw: "Player1234!", label: "ผู้เล่น 1 (มีเกม #00001 ในคลังแล้ว)", role: "player" },
@@ -12,8 +12,21 @@ const DEMO_ACCOUNTS = [
   { email: "admin@playforge.local", pw: "Admin1234!", label: "ผู้ดูแลระบบ Playforge", role: "admin" },
 ];
 
-export default function AuthPage() {
+function AuthPageInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextUrl = searchParams.get("next") || "/";
+  const oauthError = searchParams.get("oauth_error");
+  const oauthErrorText =
+    oauthError === "not_configured"
+      ? "ยังไม่ได้ตั้งค่า GOOGLE_CLIENT_ID และ GOOGLE_CLIENT_SECRET บนเซิร์ฟเวอร์ (ใส่ค่าใน .env.local หรือ Render Environment Variables เพื่อเปิดใช้งานปุ่ม Google)"
+      : oauthError === "cancelled"
+        ? "ยกเลิกการเข้าสู่ระบบด้วย Google"
+        : oauthError === "invalid_state"
+          ? "เซสชันการยืนยันตัวตน Google หมดอายุหรือไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง"
+          : oauthError
+            ? "ไม่สามารถเข้าสู่ระบบด้วย Google ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง"
+            : null;
   const [mode, setMode] = useState<"login" | "register" | "recover">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -135,6 +148,34 @@ export default function AuthPage() {
             </button>
           ))}
         </div>
+
+        {oauthErrorText && (
+          <div className="mb-4 rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-xs text-rose-200">
+            {oauthErrorText}
+          </div>
+        )}
+
+        {mode !== "recover" && (
+          <div className="mb-5 space-y-4">
+            <a
+              href={`/api/auth/google?next=${encodeURIComponent(nextUrl)}`}
+              className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#3A4356] bg-[#161920] px-4 py-3 text-sm font-bold text-[#F5F6F8] transition hover:border-[#FF812E] hover:bg-[#1E232E]"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+              </svg>
+              เข้าสู่ระบบ / สมัครด้วยบัญชี Google
+            </a>
+            <div className="flex items-center gap-3 text-xs text-[#7D879B]">
+              <span className="h-px flex-1 bg-[#2E3442]" />
+              <span>หรือใช้อีเมลและรหัสผ่าน</span>
+              <span className="h-px flex-1 bg-[#2E3442]" />
+            </div>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === "register" && (
@@ -302,5 +343,13 @@ export default function AuthPage() {
       </aside>
       </div>
     </div>
+  );
+}
+
+export default function AuthPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-sm text-[#A6B0C3]">กำลังโหลดหน้าเข้าสู่ระบบ...</div>}>
+      <AuthPageInner />
+    </Suspense>
   );
 }
