@@ -2,24 +2,24 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Playforge — ร้านเกมดิจิทัลไทย",
+    name: "Playforge — Thai Digital Games",
     short_name: "Playforge",
     description:
       "ร้านเกมดิจิทัลสำหรับตลาดไทย รองรับทั้งเกม Windows แบบดาวน์โหลดและเกมเว็บพร้อมทดลองเล่นเดโมทันที",
     start_url: "/",
     display: "standalone",
-    background_color: "#111318",
-    theme_color: "#FF812E",
+    background_color: "#0d1117",
+    theme_color: "#0d1117",
     lang: "th",
     icons: [
       {
-        src: "/icons/icon-192.png",
+        src: "/android-chrome-192x192.png",
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icons/icon-512.png",
+        src: "/android-chrome-512x512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "any",

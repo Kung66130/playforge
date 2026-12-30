@@ -3,10 +3,10 @@ export function PlayforgeLogo({ compact = false }: { compact?: boolean }) {
     <span className="inline-flex items-center gap-2.5 select-none">
       <img
         src="/icons/icon-192.png"
-        alt="Playforge App Icon"
-        width={36}
-        height={36}
-        className="h-9 w-9 shrink-0 rounded-xl border border-[#FF812E]/50 bg-[#111318] object-cover shadow-sm"
+        alt="Playforge Logo"
+        width={38}
+        height={38}
+        className="h-9 w-9 shrink-0 object-contain drop-shadow-[0_2px_8px_rgba(255,129,46,0.28)]"
       />
       {!compact && (
         <span className="flex flex-col leading-none">
