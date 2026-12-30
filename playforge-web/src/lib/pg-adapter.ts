@@ -22,10 +22,15 @@ export function getPgPool(): Pool {
   if (!globalThis.__playforgePgPool) {
     globalThis.__playforgePgPool = new Pool({
       connectionString: process.env.DATABASE_URL,
-      ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: true },
+      ssl: process.env.PGSSLMODE === "disable" ? false : {
+        rejectUnauthorized: true,
+        ca: process.env.PLAYFORGE_PG_CA_BASE64
+          ? Buffer.from(process.env.PLAYFORGE_PG_CA_BASE64, "base64").toString("utf8")
+          : undefined,
+      },
       connectionTimeoutMillis: 8000,
       options: "-c search_path=playforge",
-      max: 10,
+      max: 4,
     });
   }
   return globalThis.__playforgePgPool;

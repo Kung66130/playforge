@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { scanFile } from "./clamav";
+import { usingDrive, putDrive, readDrive, promoteDrive } from "./drive";
 import { isR2Configured, putR2Quarantine, promoteR2ToPublished, readR2 } from "./r2-adapter";
 import fs from "node:fs";
 import path from "node:path";
@@ -54,7 +55,7 @@ export async function validateAndScanUpload(
   platform: BuildPlatform
 ): Promise<{ ok: true; mimeType: string; scan: ScanResult } | { ok: false; error: string }> {
   const scannerGuard = checkMalwareScannerReady();
-  if (!scannerGuard.ok) {
+  if (!scannerGuard.ok && !(usingDrive() && process.env.DATABASE_URL)) {
     return scannerGuard;
   }
 
@@ -94,6 +95,10 @@ export async function validateAndScanUpload(
     } catch {
       return { ok: false, error: "ตรวจไฟล์ด้วย ClamAV ไม่สำเร็จ กรุณาลองใหม่" };
     }
+  }
+  if (usingDrive()) {
+    if (!process.env.DATABASE_URL) return {ok:false,error:"ต้องเชื่อมฐานข้อมูลก่อนรับไฟล์"};
+    return {ok:true,mimeType,scan:{status:"pending",detail:"รอผลตรวจ ClamAV"}};
   }
   // Mock ClamAV content inspection
   const sampleText = buf.subarray(0, Math.min(buf.length, 65536)).toString("utf8");
@@ -151,8 +156,9 @@ export async function saveToQuarantine(
   const safeName = sanitizeFileName(originalFileName);
   const sha256Hash = computeSha256(buf);
   const uniquePrefix = `${gameCode}_${version.replace(/[^a-zA-Z0-9._-]/g, "_")}_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
-  const storageKey = `${uniquePrefix}_${safeName}`;
-  if (isR2Configured()) await putR2Quarantine(storageKey, buf, checked.mimeType);
+  let storageKey = `${uniquePrefix}_${safeName}`;
+  if (usingDrive()) storageKey = await putDrive(buf, storageKey);
+  else if (isR2Configured()) await putR2Quarantine(storageKey, buf, checked.mimeType);
   else if (APP_CONFIG.mode === "live") throw new Error("R2 required");
   else fs.writeFileSync(path.join(getZoneDir("quarantine"), storageKey), buf);
 
@@ -186,7 +192,8 @@ export function saveSeededPublishedFile(
   };
 }
 
-export async function promoteQuarantineToPublished(storageKey: string) {
+export async function promoteQuarantineToPublished(storageKey: string, hash: string) {
+  if (usingDrive()) return promoteDrive(storageKey, hash);
   if (isR2Configured()) return promoteR2ToPublished(storageKey);
   if (APP_CONFIG.mode === "live") throw new Error("R2 required");
   const srcPath = path.join(getZoneDir("quarantine"), storageKey);
@@ -201,7 +208,8 @@ export async function promoteQuarantineToPublished(storageKey: string) {
   return storageKey;
 }
 
-export async function readStoredBuildFile(zone: StorageZone, storageKey: string) {
+export async function readStoredBuildFile(zone: StorageZone, storageKey: string, hash: string) {
+  if (usingDrive()) return readDrive(storageKey, zone, hash);
   if (isR2Configured()) return readR2(zone, storageKey);
   if (APP_CONFIG.mode === "live") throw new Error("R2 required");
   const safeKey = path.basename(storageKey);

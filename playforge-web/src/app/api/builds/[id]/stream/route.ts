@@ -52,7 +52,7 @@ export async function GET(
     }
   }
 
-  const fileBuf = await await readStoredBuildFile("published", build.storage_key);
+  const fileBuf = await readStoredBuildFile("published", build.storage_key, build.sha256_hash);
   if (!fileBuf) {
     return new NextResponse("ไม่พบไฟล์เกมเว็บในคลังเผยแพร่", { status: 404 });
   }

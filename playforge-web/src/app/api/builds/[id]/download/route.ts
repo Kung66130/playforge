@@ -47,7 +47,7 @@ export async function GET(
     return NextResponse.json({ error: "ต้องยืนยันตัวตนเพื่อดาวน์โหลดไฟล์ Windows" }, { status: 401 });
   }
 
-  const fileBuf = await await readStoredBuildFile("published", build.storage_key);
+  const fileBuf = await readStoredBuildFile("published", build.storage_key, build.sha256_hash);
   if (!fileBuf) {
     return NextResponse.json({ error: "ไม่พบไฟล์ในพื้นที่จัดเก็บ" }, { status: 404 });
   }

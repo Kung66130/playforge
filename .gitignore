@@ -11,6 +11,7 @@ playforge-web/.playforge-data/
 *.sqlite-wal
 
 # Environment secrets
+supabase/.temp/
 .env
 .env.local
 playforge-web/.env

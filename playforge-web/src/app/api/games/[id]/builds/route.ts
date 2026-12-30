@@ -92,7 +92,7 @@ export async function POST(
     }
 
     // ALWAYS store into quarantine zone first; NEVER overwrite active published build
-    const stored = await await saveToQuarantine(buffer, fileName, platform, game.game_code, version);
+    const stored = await saveToQuarantine(buffer, fileName, platform, game.game_code, version);
     if (!stored.ok) {
       return NextResponse.json({ error: stored.error }, { status: 400 });
     }

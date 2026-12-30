@@ -44,7 +44,7 @@ export async function POST(
 
   const now = nowIso();
   if (decision === "approved") {
-    await promoteQuarantineToPublished(build.storage_key);
+    await promoteQuarantineToPublished(build.storage_key, build.sha256_hash);
   }
 
   await withTransaction(db, async () => {
