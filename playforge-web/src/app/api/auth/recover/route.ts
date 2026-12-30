@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { hashPassword } from "@/lib/auth";
 import { APP_CONFIG } from "@/lib/config";
 import { nowIso, writeAuditLog } from "@/lib/db";
+import { sendRecoveryEmail } from "@/lib/email-adapter";
 import { getDb } from "@/lib/seed";
 
 export async function POST(request: Request) {
@@ -89,13 +90,18 @@ export async function POST(request: Request) {
       `UPDATE profiles SET reset_token = ?, reset_token_expires_at = ?, updated_at = ? WHERE id = ?`
     ).run(code, expiresAt, nowIso(), user.id);
 
+    // Send real email via SMTP if configured (never expose code in API response on public servers)
+    const emailResult = await sendRecoveryEmail({ to: email, code, expiresMinutes: 15 });
+
     return NextResponse.json({
       ok: true,
-      message: APP_CONFIG.allowDevRecoveryCode
-        ? "สร้างรหัสกู้บัญชีจำลองสำหรับเครื่องพัฒนาเรียบร้อยแล้ว (มีอายุ 15 นาที)"
-        : "หากอีเมลนี้อยู่ในระบบ ระบบจะส่งคำแนะนำการกู้บัญชีผ่านอีเมล (ปิดการแสดงรหัสผ่าน API บนเซิร์ฟเวอร์สาธารณะ)",
+      message: emailResult.sent
+        ? "ส่งรหัสกู้บัญชีไปยังอีเมลของคุณเรียบร้อยแล้ว (มีอายุ 15 นาที)"
+        : APP_CONFIG.allowDevRecoveryCode
+          ? "สร้างรหัสกู้บัญชีจำลองสำหรับเครื่องพัฒนาเรียบร้อยแล้ว (มีอายุ 15 นาที)"
+          : "หากอีเมลนี้อยู่ในระบบ ระบบจะส่งคำแนะนำการกู้บัญชีผ่านอีเมล (ปิดการแสดงรหัสผ่าน API บนเซิร์ฟเวอร์สาธารณะ)",
       // Strictly restricted to non-Render local development / explicit test opt-in
-      mockRecoveryCode: APP_CONFIG.allowDevRecoveryCode ? code : undefined,
+      mockRecoveryCode: !emailResult.sent && APP_CONFIG.allowDevRecoveryCode ? code : undefined,
       expiresAt,
     });
   } catch {
