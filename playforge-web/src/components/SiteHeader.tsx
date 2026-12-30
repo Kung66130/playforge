@@ -56,12 +56,6 @@ export function SiteHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#2E3442] bg-[#111318]/95 backdrop-blur">
-      {/* Phase 1 Mock Mode Transparency Ribbon */}
-      <div className="border-b border-[#3a2818] bg-[#241910] px-3 py-1.5 text-center text-xs text-[#FDBA74]">
-        <span className="font-bold text-[#FF812E]">โหมดจำลองพัฒนา (Phase 1 Mock Mode):</span>{" "}
-        ข้อมูลเกมและระบบชำระเงินทั้งหมดเป็นข้อมูลจำลองเพื่อทดสอบ ยังไม่มีการตัดเงินจริงหรือจ่ายเงินจริง
-      </div>
-
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3">
         <div className="flex min-w-0 items-center gap-3">
           <Link
