@@ -11,7 +11,7 @@ export async function GET() {
   const db = getDb();
 
   // Strictly separate Real vs Mock counts (Week 8 Closed Beta requirement)
-  const accountStats = db
+  const accountStats = await db
     .prepare(
       `SELECT
         SUM(CASE WHEN is_mock = 0 THEN 1 ELSE 0 END) as real_users,
@@ -20,7 +20,7 @@ export async function GET() {
     )
     .get() as { real_users: number; mock_users: number };
 
-  const sellerStats = db
+  const sellerStats = await db
     .prepare(
       `SELECT
         SUM(CASE WHEN status = 'approved' AND is_mock = 0 THEN 1 ELSE 0 END) as real_approved_sellers,
@@ -29,7 +29,7 @@ export async function GET() {
     )
     .get() as { real_approved_sellers: number; mock_approved_sellers: number };
 
-  const gameStats = db
+  const gameStats = await db
     .prepare(
       `SELECT
         SUM(CASE WHEN status = 'published' AND is_mock = 0 THEN 1 ELSE 0 END) as real_published_games,
@@ -38,7 +38,7 @@ export async function GET() {
     )
     .get() as { real_published_games: number; mock_published_games: number };
 
-  const funnelRows = db
+  const funnelRows = await db
     .prepare(
       `SELECT event_type, is_mock, COUNT(*) as cnt
        FROM telemetry_events
@@ -46,7 +46,7 @@ export async function GET() {
     )
     .all() as { event_type: string; is_mock: number; cnt: number }[];
 
-  const orderSummary = db
+  const orderSummary = await db
     .prepare(
       `SELECT is_mock,
               COUNT(*) as total_orders,
@@ -64,7 +64,7 @@ export async function GET() {
     paid_gmv_satang: number;
   }[];
 
-  const auditLogs = db
+  const auditLogs = await db
     .prepare(
       `SELECT a.*, p.email as actor_email, p.display_name as actor_name
        FROM audit_logs a

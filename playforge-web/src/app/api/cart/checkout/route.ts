@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const controls = getSystemControls();
+  const controls = await getSystemControls();
   if (controls.checkoutPaused) {
     return NextResponse.json(
       {
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   const idempotencyKey =
     (body.idempotencyKey ?? "").trim() || `cart_${guard.auth.user.id}_${Date.now()}`;
 
-  const existingOrder = db
+  const existingOrder = await db
     .prepare(`SELECT * FROM orders WHERE buyer_id = ? AND idempotency_key = ?`)
     .get(guard.auth.user.id, idempotencyKey) as { id: string } | undefined;
 
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ order: existingOrder, deduplicated: true });
   }
 
-  const cartGames = db
+  const cartGames = await db
     .prepare(
       `SELECT g.* FROM cart_items c
        JOIN games g ON g.id = c.game_id
@@ -77,14 +77,14 @@ export async function POST(request: Request) {
   }[] = [];
 
   for (const game of cartGames) {
-    if (getActiveEntitlement(guard.auth.user.id, game.id)) {
+    if (await getActiveEntitlement(guard.auth.user.id, game.id)) {
       return NextResponse.json(
         { error: `คุณเป็นเจ้าของ "${game.title}" อยู่แล้ว กรุณานำออกจากตะกร้าก่อน` },
         { status: 409 }
       );
     }
     if (controls.requireVerifiedKycForCheckout) {
-      const sellerKyc = db
+      const sellerKyc = await db
         .prepare(`SELECT kyc_status FROM sellers WHERE id = ?`)
         .get(game.seller_id) as { kyc_status: string } | undefined;
       if (!sellerKyc || sellerKyc.kyc_status !== "verified") {
@@ -94,7 +94,7 @@ export async function POST(request: Request) {
         );
       }
     }
-    const promo = getBestActivePromotionForGame(game.id);
+    const promo = await getBestActivePromotionForGame(game.id);
     const priced = applyPromotionPrice(game.price_satang, promo);
     pricedItems.push({
       game,
@@ -105,7 +105,7 @@ export async function POST(request: Request) {
   const totalSatang = pricedItems.reduce((sum, item) => sum + item.split.totalSatang, 0);
 
   if (controls.dailyGmvCapSatang > 0) {
-    const todayGmv = getTodayGmvSatang();
+    const todayGmv = await getTodayGmvSatang();
     if (todayGmv + totalSatang > controls.dailyGmvCapSatang) {
       return NextResponse.json(
         { error: "ยอดธุรกรรมรวมวันนี้ถึงเพดานความปลอดภัยชั่วคราวแล้ว", code: "DAILY_CAP_EXCEEDED" },
@@ -119,8 +119,8 @@ export async function POST(request: Request) {
   const now = nowIso();
   const orderNo = `PF-CART-${Date.now().toString().slice(-6)}-${orderId.slice(0, 4).toUpperCase()}`;
 
-  withTransaction(db, () => {
-    db.prepare(
+  await withTransaction(db, async () => {
+    await db.prepare(
       `INSERT INTO orders (id, order_no, buyer_id, idempotency_key, status, total_satang, currency, commission_bps, is_mock, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'pending', ?, 'THB', ?, ?, ?, ?)`
     ).run(
@@ -141,7 +141,7 @@ export async function POST(request: Request) {
     );
 
     for (const { game, split } of pricedItems) {
-      insItem.run(
+      await insItem.run(
         newId(),
         orderId,
         game.id,
@@ -159,7 +159,7 @@ export async function POST(request: Request) {
         ? Math.round(totalSatang * 0.0365) + 1000
         : Math.round(totalSatang * 0.0165);
 
-    db.prepare(
+    await db.prepare(
       `INSERT INTO payments (id, order_id, provider, provider_payment_id, payment_method, status, amount_satang, currency, provider_fee_satang, raw_payload_json, created_at, updated_at)
        VALUES (?, ?, 'mock_psp', ?, ?, 'pending', ?, 'THB', ?, '{}', ?, ?)`
     ).run(
@@ -174,9 +174,9 @@ export async function POST(request: Request) {
     );
 
     // Clear cart once order is created
-    db.prepare(`DELETE FROM cart_items WHERE user_id = ?`).run(guard.auth.user.id);
+    await db.prepare(`DELETE FROM cart_items WHERE user_id = ?`).run(guard.auth.user.id);
 
-    writeAuditLog(db, {
+    await writeAuditLog(db, {
       actorId: guard.auth.user.id,
       actorRole: guard.auth.user.role,
       action: "order.cart_created",
@@ -186,6 +186,6 @@ export async function POST(request: Request) {
     });
   });
 
-  const order = db.prepare(`SELECT * FROM orders WHERE id = ?`).get(orderId);
+  const order = await db.prepare(`SELECT * FROM orders WHERE id = ?`).get(orderId);
   return NextResponse.json({ order, itemCount: pricedItems.length, deduplicated: false }, { status: 201 });
 }

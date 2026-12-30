@@ -12,7 +12,11 @@ function hashSeedPassword(password: string): string {
   return `${salt}:${derived}`;
 }
 
-export function getDb(): DatabaseSync {
+import { postgres } from "./postgres";
+
+export function getDb() {
+  if (process.env.DATABASE_URL) return postgres;
+  if (APP_CONFIG.mode === "live") throw new Error("DATABASE_URL required in live mode");
   const db = getRawDb();
   if (!globalThis.__playforgeSeeded) {
     ensureSeedData(db);

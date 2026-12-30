@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     }
 
     const db = getDb();
-    const existing = db
+    const existing = await db
       .prepare(`SELECT id, status FROM sellers WHERE user_id = ?`)
       .get(guard.auth.user.id) as { id: string; status: string } | undefined;
 
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "บัญชีของคุณได้รับอนุมัติเป็นผู้ขายแล้ว" }, { status: 409 });
       }
       // Allow re-submitting rejected application back into pending queue ONLY
-      db.prepare(
+      await db.prepare(
         `UPDATE sellers
          SET studio_name = ?, bio = ?, contact_email = ?, contact_phone = ?,
              payout_account_note = ?, rights_statement = ?, status = 'pending',
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
         existing.id
       );
 
-      const updated = db.prepare(`SELECT * FROM sellers WHERE id = ?`).get(existing.id);
+      const updated = await db.prepare(`SELECT * FROM sellers WHERE id = ?`).get(existing.id);
       return NextResponse.json({ seller: updated });
     }
 
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
     const slug = `${slugify(studioName)}-${sellerId.slice(0, 6)}`;
 
     // Security invariant: NEVER allow self-approval; status is hardcoded to 'pending'.
-    db.prepare(
+    await db.prepare(
       `INSERT INTO sellers (
         id, user_id, studio_name, slug, bio, contact_email, contact_phone,
         payout_account_note, rights_statement, kyc_status, status, is_mock, created_at, updated_at
@@ -99,7 +99,7 @@ export async function POST(request: Request) {
       now
     );
 
-    writeAuditLog(db, {
+    await writeAuditLog(db, {
       actorId: guard.auth.user.id,
       actorRole: guard.auth.user.role,
       action: "seller.applied",
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
       reason: `ส่งคำขอเปิดร้านผู้พัฒนา: ${studioName}`,
     });
 
-    const seller = db.prepare(`SELECT * FROM sellers WHERE id = ?`).get(sellerId);
+    const seller = await db.prepare(`SELECT * FROM sellers WHERE id = ?`).get(sellerId);
     return NextResponse.json({ seller }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "ไม่สามารถบันทึกคำขอเปิดร้านได้" }, { status: 500 });

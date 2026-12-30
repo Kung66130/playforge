@@ -22,7 +22,9 @@ export function getPgPool(): Pool {
   if (!globalThis.__playforgePgPool) {
     globalThis.__playforgePgPool = new Pool({
       connectionString: process.env.DATABASE_URL,
-      ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false },
+      ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: true },
+      connectionTimeoutMillis: 8000,
+      options: "-c search_path=playforge",
       max: 10,
     });
   }
@@ -35,7 +37,7 @@ export async function checkPostgresHealth(): Promise<{ connected: boolean; error
   }
   try {
     const pool = getPgPool();
-    await pool.query("SELECT 1");
+    await pool.query("SELECT id FROM profiles LIMIT 0");
     return { connected: true };
   } catch (err) {
     return {

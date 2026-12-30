@@ -13,7 +13,7 @@ export default async function PlayBuildPage({
 }) {
   const { buildId } = await params;
   const db = getDb();
-  const row = db
+  const row = await db
     .prepare(
       `SELECT b.id, b.version, b.platform, b.build_type, b.review_status, b.scan_status, b.storage_zone,
               g.id as game_id, g.slug as game_slug, g.title as game_title, g.price_satang

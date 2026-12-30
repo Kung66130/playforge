@@ -1,28 +1,13 @@
 export function PlayforgeLogo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
-      <svg
-        width="34"
-        height="34"
-        viewBox="0 0 40 40"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <rect width="40" height="40" rx="10" fill="#20242C" stroke="#FF812E" strokeWidth="2" />
-        {/* Forge Spark Flame */}
-        <path
-          d="M20 7C24 12.5 27.5 16 25 22.5C23.7 25.7 17.8 26.8 15.8 23.2C13.8 19.6 16.8 13.5 20 7Z"
-          fill="#FF812E"
-        />
-        <path
-          d="M20.2 13.5C22 16.8 23.6 18.8 22.2 22C21.4 23.8 18.7 24 18 21.8C17.3 19.6 18.8 16.5 20.2 13.5Z"
-          fill="#FDE047"
-        />
-        {/* Forge Anvil Base */}
-        <path d="M9 27H31L28.5 32.5H11.5L9 27Z" fill="#F5F6F8" />
-      </svg>
+      <img
+        src="/icons/icon-192.png"
+        alt="Playforge App Icon"
+        width={36}
+        height={36}
+        className="h-9 w-9 shrink-0 rounded-xl border border-[#FF812E]/50 bg-[#111318] object-cover shadow-sm"
+      />
       {!compact && (
         <span className="flex flex-col leading-none">
           <span className="text-lg font-extrabold tracking-tight text-[#F5F6F8]">

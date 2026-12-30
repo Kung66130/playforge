@@ -27,12 +27,12 @@ export async function POST(request: Request) {
     const db = getDb();
     const reportId = newId();
     const now = nowIso();
-    db.prepare(
+    await db.prepare(
       `INSERT INTO issue_reports (id, reporter_id, game_id, build_id, category, message, status, created_at)
        VALUES (?, ?, ?, ?, ?, ?, 'open', ?)`
     ).run(reportId, auth?.user.id ?? null, gameId, body.buildId ?? null, category, message, now);
 
-    writeAuditLog(db, {
+    await writeAuditLog(db, {
       actorId: auth?.user.id ?? null,
       actorRole: auth?.user.role ?? "guest",
       action: "issue.reported",

@@ -373,10 +373,14 @@ export function getRawDb(): DatabaseSync {
   return db;
 }
 
-export function withTransaction<T>(db: DatabaseSync, fn: () => T): T {
+import { postgres, pgTransaction } from "./postgres";
+type Database = DatabaseSync | typeof postgres;
+
+export async function withTransaction<T>(db: Database, fn: () => Promise<T>): Promise<T> {
+  if (!("exec" in db)) return pgTransaction(fn);
   db.exec("BEGIN IMMEDIATE");
   try {
-    const result = fn();
+    const result = await fn();
     db.exec("COMMIT");
     return result;
   } catch (err) {
@@ -389,8 +393,8 @@ export function withTransaction<T>(db: DatabaseSync, fn: () => T): T {
   }
 }
 
-export function writeAuditLog(
-  db: DatabaseSync,
+export async function writeAuditLog(
+  db: Database,
   entry: {
     actorId: string | null;
     actorRole: string;
@@ -400,8 +404,8 @@ export function writeAuditLog(
     reason?: string;
     diff?: Record<string, unknown>;
   }
-): void {
-  db.prepare(
+): Promise<void> {
+  await db.prepare(
     `INSERT INTO audit_logs (id, actor_id, actor_role, action, target_type, target_id, reason, diff_json, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(

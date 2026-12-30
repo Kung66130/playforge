@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     }
 
     const db = getDb();
-    const existing = db.prepare(`SELECT id FROM profiles WHERE email = ?`).get(email);
+    const existing = await db.prepare(`SELECT id FROM profiles WHERE email = ?`).get(email);
     if (existing) {
       return NextResponse.json({ error: "อีเมลนี้ถูกใช้งานแล้ว" }, { status: 409 });
     }
@@ -40,12 +40,12 @@ export async function POST(request: Request) {
     // Always register as 'player'; role escalation from client input is forbidden.
     const isMock = body.isMock === true ? 1 : 0;
 
-    db.prepare(
+    await db.prepare(
       `INSERT INTO profiles (id, email, password_hash, display_name, role, is_mock, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'player', ?, ?, ?)`
     ).run(userId, email, hashPassword(password), displayName, isMock, now, now);
 
-    writeAuditLog(db, {
+    await writeAuditLog(db, {
       actorId: userId,
       actorRole: "player",
       action: "auth.register",
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
       reason: isMock ? "สมัครสมาชิก (บัญชีจำลอง)" : "สมัครสมาชิกใหม่ (บัญชีทดสอบจริง)",
     });
 
-    const session = createSession(userId);
+    const session = await createSession(userId);
     const response = NextResponse.json(
       {
         user: {

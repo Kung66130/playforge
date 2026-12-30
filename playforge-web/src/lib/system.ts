@@ -17,9 +17,9 @@ const DEFAULTS: Record<string, string> = {
   emergency_contact: "incident@playforge.local (แจ้งเหตุฉุกเฉิน 24 ชม. • โหมดพัฒนา)",
 };
 
-export function getSystemControls(): SystemControls {
+export async function getSystemControls(): Promise<SystemControls> {
   const db = getDb();
-  const rows = db.prepare(`SELECT key, value FROM system_settings`).all() as {
+  const rows = await db.prepare(`SELECT key, value FROM system_settings`).all() as {
     key: string;
     value: string;
   }[];
@@ -37,20 +37,20 @@ export function getSystemControls(): SystemControls {
   };
 }
 
-export function setSystemSetting(key: string, value: string, actorId: string | null): void {
+export async function setSystemSetting(key: string, value: string, actorId: string | null): Promise<void> {
   const db = getDb();
   const now = nowIso();
-  db.prepare(
+  await db.prepare(
     `INSERT INTO system_settings (key, value, updated_by, updated_at)
      VALUES (?, ?, ?, ?)
      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`
   ).run(key, value, actorId, now);
 }
 
-export function getTodayGmvSatang(): number {
+export async function getTodayGmvSatang(): Promise<number> {
   const db = getDb();
   const todayPrefix = nowIso().slice(0, 10);
-  const row = db
+  const row = await db
     .prepare(
       `SELECT COALESCE(SUM(total_satang), 0) as total
        FROM orders

@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   const sort =
     sortParam === "price_asc" || sortParam === "price_desc" ? sortParam : "newest";
 
-  const games = listPublishedGames({
+  const games = await listPublishedGames({
     q,
     category,
     platform,
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     games,
-    categories: listAllCategories(),
+    categories: await listAllCategories(),
     total: games.length,
   });
 }

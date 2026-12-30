@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     }
 
     const db = getDb();
-    db.prepare(
+    await db.prepare(
       `INSERT INTO telemetry_events (id, event_type, user_id, game_id, is_mock, metadata_json, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
     ).run(

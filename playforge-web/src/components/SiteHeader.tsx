@@ -62,17 +62,17 @@ export function SiteHeader({
         ข้อมูลเกมและระบบชำระเงินทั้งหมดเป็นข้อมูลจำลองเพื่อทดสอบ ยังไม่มีการตัดเงินจริงหรือจ่ายเงินจริง
       </div>
 
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
-        <div className="flex items-center gap-5">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
           <Link
             href="/"
             aria-label="หน้าแรก Playforge"
-            className="rounded-lg focus-visible:outline-2 focus-visible:outline-[#FF812E]"
+            className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-[#FF812E]"
           >
             <PlayforgeLogo />
           </Link>
 
-          <nav aria-label="เมนูหลัก" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="เมนูหลัก" className="hidden items-center gap-0.5 xl:flex">
             {navLinks.map((item) => {
               const active =
                 item.href === "/"
@@ -82,7 +82,7 @@ export function SiteHeader({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
                     active
                       ? "bg-[#20242C] text-[#FF812E]"
                       : "text-[#D4DBE8] hover:bg-[#20242C] hover:text-[#F5F6F8]"
@@ -96,7 +96,7 @@ export function SiteHeader({
         </div>
 
         {/* Desktop Search + Auth */}
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden shrink-0 items-center gap-2 md:flex">
           <form onSubmit={handleSearch} role="search" className="relative">
             <label htmlFor="header-search" className="sr-only">
               ค้นหาเกมใน Playforge
@@ -106,8 +106,8 @@ export function SiteHeader({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ค้นหาเกม, หมวดหมู่, สตูดิโอ..."
-              className="w-60 rounded-lg border border-[#2E3442] bg-[#20242C] px-3 py-1.5 pr-14 text-sm text-[#F5F6F8] placeholder-[#8C96AA] focus:border-[#FF812E] focus:outline-none xl:w-72"
+              placeholder="ค้นหาเกม..."
+              className="w-44 rounded-lg border border-[#2E3442] bg-[#20242C] px-3 py-1.5 pr-14 text-xs text-[#F5F6F8] placeholder-[#8C96AA] focus:border-[#FF812E] focus:outline-none xl:w-52"
             />
             <button
               type="submit"
@@ -150,21 +150,21 @@ export function SiteHeader({
           )}
         </div>
 
-        {/* Mobile menu toggle */}
+        {/* Mobile / Tablet menu toggle */}
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
           aria-expanded={mobileOpen}
           aria-label="เปิดเมนูนำทาง"
-          className="inline-flex items-center justify-center rounded-lg border border-[#2E3442] bg-[#20242C] px-3 py-2 text-sm font-semibold text-[#F5F6F8] md:hidden"
+          className="inline-flex shrink-0 items-center justify-center rounded-lg border border-[#2E3442] bg-[#20242C] px-3 py-2 text-xs font-semibold text-[#F5F6F8] xl:hidden"
         >
           {mobileOpen ? "ปิดเมนู" : "เมนู"}
         </button>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile / Tablet Drawer */}
       {mobileOpen && (
-        <div className="border-t border-[#2E3442] bg-[#161920] px-4 py-4 md:hidden">
+        <div className="border-t border-[#2E3442] bg-[#161920] px-4 py-4 xl:hidden">
           <form onSubmit={handleSearch} role="search" className="mb-3 flex gap-2">
             <input
               type="search"

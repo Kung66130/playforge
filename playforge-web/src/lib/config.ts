@@ -63,7 +63,7 @@ export function checkPaymentGatewayReady(): { ok: true } | { ok: false; error: s
  * without a real ClamAV malware scanning host configured.
  */
 export function checkMalwareScannerReady(): { ok: true } | { ok: false; error: string } {
-  if (APP_CONFIG.mode === "live" && !APP_CONFIG.clamavHost) {
+  if ((APP_CONFIG.mode === "live" || isRenderHosted || process.env.R2_ACCOUNT_ID || process.env.DATABASE_URL) && !APP_CONFIG.clamavHost) {
     return {
       ok: false,
       error:

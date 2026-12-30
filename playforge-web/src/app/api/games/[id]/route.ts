@@ -13,14 +13,14 @@ export async function GET(
   // Support lookup by either slug or game id
   let slug = id;
   const db = getDb();
-  const byId = db.prepare(`SELECT slug FROM games WHERE id = ?`).get(id) as
+  const byId = await db.prepare(`SELECT slug FROM games WHERE id = ?`).get(id) as
     | { slug: string }
     | undefined;
   if (byId) {
     slug = byId.slug;
   }
 
-  const game = getPublishedGameBySlug(slug, {
+  const game = await getPublishedGameBySlug(slug, {
     allowOwnerOrAdminUserId: auth?.user.id ?? null,
     isAdmin: auth?.user.role === "admin",
   });
@@ -32,7 +32,7 @@ export async function GET(
     );
   }
 
-  const entitlement = auth ? getActiveEntitlement(auth.user.id, game.id) : undefined;
+  const entitlement = auth ? await getActiveEntitlement(auth.user.id, game.id) : undefined;
 
   return NextResponse.json({
     game,

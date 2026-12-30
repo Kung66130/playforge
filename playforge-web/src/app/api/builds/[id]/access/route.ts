@@ -16,7 +16,7 @@ export async function POST(
 ) {
   const { id } = await context.params;
   const db = getDb();
-  const build = db.prepare(`SELECT * FROM builds WHERE id = ?`).get(id) as BuildRow | undefined;
+  const build = await db.prepare(`SELECT * FROM builds WHERE id = ?`).get(id) as BuildRow | undefined;
 
   if (!build) {
     return NextResponse.json({ error: "ไม่พบบิลด์เกมที่ร้องขอ" }, { status: 404 });
@@ -45,13 +45,13 @@ export async function POST(
       );
     }
 
-    const sellerOwnsGame = db
+    const sellerOwnsGame = await db
       .prepare(
         `SELECT g.id FROM games g JOIN sellers s ON s.id = g.seller_id WHERE g.id = ? AND s.user_id = ?`
       )
       .get(build.game_id, auth.user.id);
 
-    const ent = getActiveEntitlement(auth.user.id, build.game_id);
+    const ent = await getActiveEntitlement(auth.user.id, build.game_id);
     if (!ent && !sellerOwnsGame && auth.user.role !== "admin") {
       return NextResponse.json(
         { error: "บัญชีของคุณไม่มีสิทธิ์เข้าถึงเกมเต็มรายการนี้ (หรือสิทธิ์ถูกระงับหลังคืนเงิน)" },
@@ -74,7 +74,7 @@ export async function POST(
   const signed = createSignedAccessToken(build.id, auth?.user.id ?? null, purpose, ttlSeconds);
 
   // Record demo_start or first_launch telemetry
-  db.prepare(
+  await db.prepare(
     `INSERT INTO telemetry_events (id, event_type, user_id, game_id, is_mock, metadata_json, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`
   ).run(

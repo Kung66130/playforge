@@ -13,7 +13,7 @@ export async function GET(
 
   const { id } = await context.params;
   const db = getDb();
-  const order = db
+  const order = await db
     .prepare(
       `SELECT o.*, oi.game_id, oi.game_title_snapshot, oi.unit_price_satang, oi.platform_fee_satang, oi.seller_net_satang, oi.platform_coverage_snapshot,
               p.payment_method, p.status as payment_status, p.provider_payment_id
@@ -31,7 +31,7 @@ export async function GET(
     return NextResponse.json({ error: "ไม่อนุญาตให้ดูคำสั่งซื้อของบัญชีอื่น" }, { status: 403 });
   }
 
-  const entitlement = db
+  const entitlement = await db
     .prepare(`SELECT * FROM entitlements WHERE order_id = ?`)
     .get(id);
 

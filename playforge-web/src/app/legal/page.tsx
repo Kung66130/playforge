@@ -4,13 +4,13 @@ import { getSystemControls } from "@/lib/system";
 
 export const dynamic = "force-dynamic";
 
-export default function LegalPage() {
-  const games = listPublishedGames().map((g) => ({
+export default async function LegalPage() {
+  const games = (await listPublishedGames()).map((g) => ({
     id: g.id,
     title: g.title,
     gameCode: g.gameCode,
   }));
-  const controls = getSystemControls();
+  const controls = await getSystemControls();
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">

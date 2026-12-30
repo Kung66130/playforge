@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     }
 
     const db = getDb();
-    const user = db
+    const user = await db
       .prepare(`SELECT id, email, password_hash, display_name, role, is_mock, created_at FROM profiles WHERE email = ?`)
       .get(email) as (ProfileRow & { password_hash: string }) | undefined;
 
@@ -22,8 +22,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" }, { status: 401 });
     }
 
-    const seller = db.prepare(`SELECT * FROM sellers WHERE user_id = ?`).get(user.id) ?? null;
-    const session = createSession(user.id);
+    const seller = await db.prepare(`SELECT * FROM sellers WHERE user_id = ?`).get(user.id) ?? null;
+    const session = await createSession(user.id);
     const cookieOpts = buildSessionCookieOptions(session.expiresAt);
 
     const response = NextResponse.json({

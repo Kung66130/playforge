@@ -14,7 +14,7 @@ export async function GET(
   const { gameId } = await context.params;
   const db = getDb();
 
-  const game = db
+  const game = await db
     .prepare(
       `SELECT * FROM games WHERE (id = ? OR slug = ? OR game_code = ?) AND status = 'published'`
     )
@@ -24,7 +24,7 @@ export async function GET(
     return NextResponse.json({ error: "ไม่พบเกมสำหรับออก Update Manifest" }, { status: 404 });
   }
 
-  const winBuilds = db
+  const winBuilds = await db
     .prepare(
       `SELECT * FROM builds
        WHERE game_id = ? AND platform = 'windows' AND build_type = 'full'

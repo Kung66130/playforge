@@ -28,7 +28,7 @@ export async function POST(
   }
 
   const db = getDb();
-  const seller = db.prepare(`SELECT * FROM sellers WHERE id = ?`).get(id) as
+  const seller = await db.prepare(`SELECT * FROM sellers WHERE id = ?`).get(id) as
     | { id: string; user_id: string; status: string; studio_name: string }
     | undefined;
 
@@ -37,25 +37,25 @@ export async function POST(
   }
 
   const now = nowIso();
-  withTransaction(db, () => {
-    db.prepare(
+  await withTransaction(db, async () => {
+    await db.prepare(
       `UPDATE sellers
        SET status = ?, review_note = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ?
        WHERE id = ?`
     ).run(decision, reason, guard.auth.user.id, now, now, seller.id);
 
     if (decision === "approved") {
-      db.prepare(
+      await db.prepare(
         `UPDATE profiles SET role = CASE WHEN role = 'admin' THEN 'admin' ELSE 'seller' END, updated_at = ? WHERE id = ?`
       ).run(now, seller.user_id);
     }
 
-    db.prepare(
+    await db.prepare(
       `INSERT INTO reviews (id, target_type, target_id, reviewer_id, decision, reason, created_at)
        VALUES (?, 'seller', ?, ?, ?, ?, ?)`
     ).run(newId(), seller.id, guard.auth.user.id, decision, reason, now);
 
-    writeAuditLog(db, {
+    await writeAuditLog(db, {
       actorId: guard.auth.user.id,
       actorRole: guard.auth.user.role,
       action: `admin.seller_${decision}`,
@@ -66,6 +66,6 @@ export async function POST(
     });
   });
 
-  const updated = db.prepare(`SELECT * FROM sellers WHERE id = ?`).get(seller.id);
+  const updated = await db.prepare(`SELECT * FROM sellers WHERE id = ?`).get(seller.id);
   return NextResponse.json({ seller: updated });
 }

@@ -25,7 +25,7 @@ export async function GET(
   }
 
   const db = getDb();
-  const build = db.prepare(`SELECT * FROM builds WHERE id = ?`).get(id) as BuildRow | undefined;
+  const build = await db.prepare(`SELECT * FROM builds WHERE id = ?`).get(id) as BuildRow | undefined;
   if (
     !build ||
     build.platform !== "web" ||
@@ -40,19 +40,19 @@ export async function GET(
     if (!verified.payload.userId) {
       return new NextResponse("ต้องมีสิทธิ์เกมเต็มก่อนเข้าเล่น", { status: 401 });
     }
-    const userRow = db.prepare(`SELECT role FROM profiles WHERE id = ?`).get(verified.payload.userId) as
+    const userRow = await db.prepare(`SELECT role FROM profiles WHERE id = ?`).get(verified.payload.userId) as
       | { role: string }
       | undefined;
-    const isOwner = db
+    const isOwner = await db
       .prepare(`SELECT g.id FROM games g JOIN sellers s ON s.id = g.seller_id WHERE g.id = ? AND s.user_id = ?`)
       .get(build.game_id, verified.payload.userId);
-    const ent = getActiveEntitlement(verified.payload.userId, build.game_id);
+    const ent = await getActiveEntitlement(verified.payload.userId, build.game_id);
     if (!ent && !isOwner && userRow?.role !== "admin") {
       return new NextResponse("ไม่มีสิทธิ์เข้าถึงเกมเว็บเวอร์ชันเต็ม", { status: 403 });
     }
   }
 
-  const fileBuf = readStoredBuildFile("published", build.storage_key);
+  const fileBuf = await await readStoredBuildFile("published", build.storage_key);
   if (!fileBuf) {
     return new NextResponse("ไม่พบไฟล์เกมเว็บในคลังเผยแพร่", { status: 404 });
   }

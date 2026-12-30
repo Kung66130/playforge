@@ -6,8 +6,8 @@ import { listPublishedGames } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
-export default function DemoFestPage() {
-  const demoGames = listPublishedGames({ demoOnly: true });
+export default async function DemoFestPage() {
+  const demoGames = await listPublishedGames({ demoOnly: true });
   const promoGames = demoGames.filter((g) => g.discountPct > 0);
 
   return (

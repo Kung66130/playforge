@@ -14,7 +14,7 @@ export async function POST(
 
   const { id } = await context.params;
   const db = getDb();
-  const order = db
+  const order = await db
     .prepare(`SELECT id, order_no, buyer_id, status, total_satang FROM orders WHERE id = ?`)
     .get(id) as
     | { id: string; order_no: string; buyer_id: string; status: string; total_satang: number }
@@ -33,7 +33,7 @@ export async function POST(
     );
   }
 
-  const existingRefund = db
+  const existingRefund = await db
     .prepare(`SELECT id, status FROM refunds WHERE order_id = ? AND status IN ('requested', 'approved')`)
     .get(order.id) as { id: string; status: string } | undefined;
 
@@ -51,7 +51,7 @@ export async function POST(
   }
 
   // Classify whether seller earning for this order was already included in a payout batch
-  const paidLedger = db
+  const paidLedger = await db
     .prepare(
       `SELECT id FROM ledger_entries WHERE order_id = ? AND entry_type = 'seller_earning' AND payout_id IS NOT NULL`
     )
@@ -60,12 +60,12 @@ export async function POST(
 
   const refundId = newId();
   const now = nowIso();
-  db.prepare(
+  await db.prepare(
     `INSERT INTO refunds (id, order_id, buyer_id, amount_satang, reason, status, timing_bucket, created_at)
      VALUES (?, ?, ?, ?, ?, 'requested', ?, ?)`
   ).run(refundId, order.id, guard.auth.user.id, order.total_satang, reason, timingBucket, now);
 
-  writeAuditLog(db, {
+  await writeAuditLog(db, {
     actorId: guard.auth.user.id,
     actorRole: guard.auth.user.role,
     action: "refund.requested",
@@ -74,6 +74,6 @@ export async function POST(
     reason: `ผู้ซื้อยื่นคำขอคืนเงิน ${order.order_no}: ${reason}`,
   });
 
-  const created = db.prepare(`SELECT * FROM refunds WHERE id = ?`).get(refundId);
+  const created = await db.prepare(`SELECT * FROM refunds WHERE id = ?`).get(refundId);
   return NextResponse.json({ refund: created }, { status: 201 });
 }

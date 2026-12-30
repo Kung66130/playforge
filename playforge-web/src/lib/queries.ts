@@ -32,14 +32,14 @@ function toPublicBuild(row: BuildRow): PublicBuildInfo {
   };
 }
 
-function hydrateGame(
+async function hydrateGame(
   row: GameRow & {
     seller_studio_name: string;
     seller_slug: string;
     seller_bio: string;
   },
   approvedBuilds: BuildRow[]
-): PublicGameSummary {
+): Promise<PublicGameSummary> {
   const activeWin =
     approvedBuilds.find((b) => b.platform === "windows" && b.build_type === "full" && b.is_active === 1) ??
     null;
@@ -50,7 +50,7 @@ function hydrateGame(
     approvedBuilds.find((b) => b.platform === "web" && b.build_type === "demo" && b.is_active === 1) ??
     null;
 
-  const activePromo = getBestActivePromotionForGame(row.id);
+  const activePromo = await getBestActivePromotionForGame(row.id);
   const priced = applyPromotionPrice(row.price_satang, activePromo);
 
   return {
@@ -112,9 +112,9 @@ export interface CatalogFilters {
   sort?: "newest" | "price_asc" | "price_desc";
 }
 
-export function listPublishedGames(filters: CatalogFilters = {}): PublicGameSummary[] {
+export async function listPublishedGames(filters: CatalogFilters = {}): Promise<PublicGameSummary[]> {
   const db = getDb();
-  const rows = db
+  const rows = await db
     .prepare(
       `SELECT g.*, s.studio_name as seller_studio_name, s.slug as seller_slug, s.bio as seller_bio
        FROM games g
@@ -127,7 +127,7 @@ export function listPublishedGames(filters: CatalogFilters = {}): PublicGameSumm
     seller_bio: string;
   })[];
 
-  const buildRows = db
+  const buildRows = await db
     .prepare(
       `SELECT * FROM builds
        WHERE review_status = 'approved' AND scan_status = 'clean' AND storage_zone = 'published'
@@ -142,7 +142,7 @@ export function listPublishedGames(filters: CatalogFilters = {}): PublicGameSumm
     buildsByGame.set(b.game_id, arr);
   }
 
-  let games = rows.map((r) => hydrateGame(r, buildsByGame.get(r.id) ?? []));
+  let games = await Promise.all(rows.map(async (r) => await hydrateGame(r, buildsByGame.get(r.id) ?? [])));
 
   if (filters.q && filters.q.trim()) {
     const needle = filters.q.trim().toLowerCase();
@@ -187,12 +187,12 @@ export function listPublishedGames(filters: CatalogFilters = {}): PublicGameSumm
   return games;
 }
 
-export function getPublishedGameBySlug(
+export async function getPublishedGameBySlug(
   slug: string,
   opts?: { allowOwnerOrAdminUserId?: string | null; isAdmin?: boolean }
-): PublicGameSummary | null {
+): Promise<PublicGameSummary | null> {
   const db = getDb();
-  const row = db
+  const row = await db
     .prepare(
       `SELECT g.*, s.studio_name as seller_studio_name, s.slug as seller_slug, s.bio as seller_bio, s.user_id as seller_user_id
        FROM games g
@@ -216,7 +216,7 @@ export function getPublishedGameBySlug(
     return null;
   }
 
-  const approvedBuilds = db
+  const approvedBuilds = await db
     .prepare(
       `SELECT * FROM builds
        WHERE game_id = ? AND review_status = 'approved' AND scan_status = 'clean' AND storage_zone = 'published'
@@ -224,12 +224,12 @@ export function getPublishedGameBySlug(
     )
     .all(row.id) as BuildRow[];
 
-  return hydrateGame(row, approvedBuilds);
+  return await hydrateGame(row, approvedBuilds);
 }
 
-export function getActiveEntitlement(userId: string, gameId: string) {
+export async function getActiveEntitlement(userId: string, gameId: string) {
   const db = getDb();
-  return db
+  return await db
     .prepare(
       `SELECT * FROM entitlements
        WHERE user_id = ? AND game_id = ? AND status = 'active'
@@ -240,9 +240,9 @@ export function getActiveEntitlement(userId: string, gameId: string) {
     | undefined;
 }
 
-export function listAllCategories(): string[] {
+export async function listAllCategories(): Promise<string[]> {
   const db = getDb();
-  const rows = db
+  const rows = await db
     .prepare(`SELECT DISTINCT category FROM games WHERE status = 'published' ORDER BY category ASC`)
     .all() as { category: string }[];
   return rows.map((r) => r.category);

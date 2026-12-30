@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   const db = getDb();
   const orders = (
     orderQuery
-      ? db
+      ? await db
           .prepare(
             `SELECT o.*, oi.game_title_snapshot, oi.platform_fee_satang, oi.seller_net_satang,
                     p.provider, p.provider_payment_id, p.payment_method, p.status as payment_status, p.provider_fee_satang,
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
              ORDER BY o.created_at DESC`
           )
           .all(`%${orderQuery}%`)
-      : db
+      : await db
           .prepare(
             `SELECT o.*, oi.game_title_snapshot, oi.platform_fee_satang, oi.seller_net_satang,
                     p.provider, p.provider_payment_id, p.payment_method, p.status as payment_status, p.provider_fee_satang,
@@ -87,11 +87,11 @@ export async function GET(request: Request) {
     });
   }
 
-  const paymentEvents = db
+  const paymentEvents = await db
     .prepare(`SELECT * FROM payment_events ORDER BY created_at DESC LIMIT 50`)
     .all();
 
-  const sellerBalances = db
+  const sellerBalances = await db
     .prepare(
       `SELECT s.id as seller_id, s.studio_name, s.status,
               COALESCE(SUM(CASE WHEN l.entry_type IN ('seller_earning', 'refund_reversal_seller') AND l.payout_id IS NULL THEN l.amount_satang ELSE 0 END), 0) as unsettled_satang,
@@ -104,7 +104,7 @@ export async function GET(request: Request) {
     )
     .all();
 
-  const payouts = db
+  const payouts = await db
     .prepare(
       `SELECT p.*, s.studio_name
        FROM payouts p

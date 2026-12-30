@@ -11,12 +11,12 @@ export async function GET() {
   }
 
   const db = getDb();
-  const rows = db
+  const rows = await db
     .prepare(`SELECT game_id, created_at FROM wishlists WHERE user_id = ? ORDER BY created_at DESC`)
     .all(guard.auth.user.id) as { game_id: string; created_at: string }[];
 
   const idSet = new Set(rows.map((r) => r.game_id));
-  const games = listPublishedGames().filter((g) => idSet.has(g.id));
+  const games = (await listPublishedGames()).filter((g) => idSet.has(g.id));
 
   return NextResponse.json({
     gameIds: rows.map((r) => r.game_id),
@@ -37,14 +37,14 @@ export async function POST(request: Request) {
   }
 
   const db = getDb();
-  const game = db
+  const game = await db
     .prepare(`SELECT id FROM games WHERE id = ? AND status = 'published'`)
     .get(gameId);
   if (!game) {
     return NextResponse.json({ error: "ไม่พบเกมที่เผยแพร่แล้ว" }, { status: 404 });
   }
 
-  db.prepare(
+  await db.prepare(
     `INSERT OR IGNORE INTO wishlists (id, user_id, game_id, created_at) VALUES (?, ?, ?, ?)`
   ).run(newId(), guard.auth.user.id, gameId, nowIso());
 
@@ -64,7 +64,7 @@ export async function DELETE(request: Request) {
   }
 
   const db = getDb();
-  db.prepare(`DELETE FROM wishlists WHERE user_id = ? AND game_id = ?`).run(
+  await db.prepare(`DELETE FROM wishlists WHERE user_id = ? AND game_id = ?`).run(
     guard.auth.user.id,
     gameId
   );

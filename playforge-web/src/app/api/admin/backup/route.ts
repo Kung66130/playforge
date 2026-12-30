@@ -23,28 +23,28 @@ export async function GET() {
     exportedBy: guard.auth.user.email,
     tables: {
       // Explicitly omit password_hash and reset_token for security
-      profiles: db
+      profiles: await db
         .prepare(`SELECT id, email, display_name, role, is_mock, created_at, updated_at FROM profiles`)
         .all(),
-      sellers: db.prepare(`SELECT * FROM sellers`).all(),
-      games: db.prepare(`SELECT * FROM games`).all(),
-      builds: db.prepare(`SELECT * FROM builds`).all(),
-      reviews: db.prepare(`SELECT * FROM reviews`).all(),
-      orders: db.prepare(`SELECT * FROM orders`).all(),
-      order_items: db.prepare(`SELECT * FROM order_items`).all(),
-      payments: db.prepare(`SELECT * FROM payments`).all(),
-      payment_events: db.prepare(`SELECT * FROM payment_events`).all(),
-      entitlements: db.prepare(`SELECT * FROM entitlements`).all(),
-      refunds: db.prepare(`SELECT * FROM refunds`).all(),
-      ledger_entries: db.prepare(`SELECT * FROM ledger_entries`).all(),
-      payouts: db.prepare(`SELECT * FROM payouts`).all(),
-      audit_logs: db.prepare(`SELECT * FROM audit_logs`).all(),
-      issue_reports: db.prepare(`SELECT * FROM issue_reports`).all(),
-      system_settings: db.prepare(`SELECT * FROM system_settings`).all(),
+      sellers: await db.prepare(`SELECT * FROM sellers`).all(),
+      games: await db.prepare(`SELECT * FROM games`).all(),
+      builds: await db.prepare(`SELECT * FROM builds`).all(),
+      reviews: await db.prepare(`SELECT * FROM reviews`).all(),
+      orders: await db.prepare(`SELECT * FROM orders`).all(),
+      order_items: await db.prepare(`SELECT * FROM order_items`).all(),
+      payments: await db.prepare(`SELECT * FROM payments`).all(),
+      payment_events: await db.prepare(`SELECT * FROM payment_events`).all(),
+      entitlements: await db.prepare(`SELECT * FROM entitlements`).all(),
+      refunds: await db.prepare(`SELECT * FROM refunds`).all(),
+      ledger_entries: await db.prepare(`SELECT * FROM ledger_entries`).all(),
+      payouts: await db.prepare(`SELECT * FROM payouts`).all(),
+      audit_logs: await db.prepare(`SELECT * FROM audit_logs`).all(),
+      issue_reports: await db.prepare(`SELECT * FROM issue_reports`).all(),
+      system_settings: await db.prepare(`SELECT * FROM system_settings`).all(),
     },
   };
 
-  writeAuditLog(db, {
+  await writeAuditLog(db, {
     actorId: guard.auth.user.id,
     actorRole: guard.auth.user.role,
     action: "admin.backup_exported",

@@ -16,7 +16,7 @@ export async function GET() {
 
   const db = getDb();
 
-  const orderTotals = db
+  const orderTotals = await db
     .prepare(
       `SELECT
         COALESCE(SUM(CASE WHEN status IN ('paid', 'refunded') THEN total_satang ELSE 0 END), 0) as settled_orders_satang,
@@ -25,7 +25,7 @@ export async function GET() {
     )
     .get() as { settled_orders_satang: number; refunded_orders_satang: number };
 
-  const ledgerTotals = db
+  const ledgerTotals = await db
     .prepare(
       `SELECT
         COALESCE(SUM(CASE WHEN entry_type = 'sale_gross' THEN amount_satang ELSE 0 END), 0) as ledger_gross,
@@ -41,7 +41,7 @@ export async function GET() {
     ledger_refund_gross: number;
   };
 
-  const orphanEntitlements = db
+  const orphanEntitlements = await db
     .prepare(
       `SELECT COUNT(*) as cnt
        FROM entitlements e
@@ -81,7 +81,7 @@ export async function GET() {
     },
   ];
 
-  const disputes = db
+  const disputes = await db
     .prepare(
       `SELECT d.*, o.order_no, oi.game_title_snapshot, p.email as buyer_email
        FROM disputes d
@@ -111,7 +111,7 @@ export async function POST(request: Request) {
     providerDisputeRef?: string;
   };
   const db = getDb();
-  const order = db
+  const order = await db
     .prepare(`SELECT id, order_no, total_satang FROM orders WHERE id = ? OR order_no = ?`)
     .get(body.orderId ?? "", body.orderId ?? "") as
     | { id: string; order_no: string; total_satang: number }
@@ -125,12 +125,12 @@ export async function POST(request: Request) {
   const id = newId();
   const now = nowIso();
 
-  db.prepare(
+  await db.prepare(
     `INSERT INTO disputes (id, order_id, provider_dispute_ref, reason, amount_satang, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, 'open', ?, ?)`
   ).run(id, order.id, ref, reason, order.total_satang, now, now);
 
-  writeAuditLog(db, {
+  await writeAuditLog(db, {
     actorId: guard.auth.user.id,
     actorRole: guard.auth.user.role,
     action: "admin.dispute_recorded",
@@ -139,6 +139,6 @@ export async function POST(request: Request) {
     reason: `บันทึกข้อพิพาท ${ref} (${order.order_no}): ${reason}`,
   });
 
-  const created = db.prepare(`SELECT * FROM disputes WHERE id = ?`).get(id);
+  const created = await db.prepare(`SELECT * FROM disputes WHERE id = ?`).get(id);
   return NextResponse.json({ dispute: created }, { status: 201 });
 }

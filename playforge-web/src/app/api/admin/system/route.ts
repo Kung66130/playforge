@@ -12,8 +12,8 @@ export async function GET() {
   }
 
   return NextResponse.json({
-    controls: getSystemControls(),
-    todayGmvSatang: getTodayGmvSatang(),
+    controls: await getSystemControls(),
+    todayGmvSatang: await getTodayGmvSatang(),
   });
 }
 
@@ -33,31 +33,31 @@ export async function PATCH(request: Request) {
       auditReason?: string;
     };
 
-    const prev = getSystemControls();
+    const prev = await getSystemControls();
     const db = getDb();
 
     if (typeof body.checkoutPaused === "boolean") {
-      setSystemSetting("checkout_paused", body.checkoutPaused ? "1" : "0", guard.auth.user.id);
+      await setSystemSetting("checkout_paused", body.checkoutPaused ? "1" : "0", guard.auth.user.id);
     }
     if (typeof body.checkoutPauseReason === "string") {
-      setSystemSetting("checkout_pause_reason", body.checkoutPauseReason.trim(), guard.auth.user.id);
+      await setSystemSetting("checkout_pause_reason", body.checkoutPauseReason.trim(), guard.auth.user.id);
     }
     if (typeof body.dailyGmvCapBaht === "number" && Number.isFinite(body.dailyGmvCapBaht) && body.dailyGmvCapBaht >= 0) {
-      setSystemSetting("daily_gmv_cap_satang", String(bahtToSatang(body.dailyGmvCapBaht)), guard.auth.user.id);
+      await setSystemSetting("daily_gmv_cap_satang", String(bahtToSatang(body.dailyGmvCapBaht)), guard.auth.user.id);
     }
     if (typeof body.requireVerifiedKycForCheckout === "boolean") {
-      setSystemSetting(
+      await setSystemSetting(
         "require_verified_kyc_for_checkout",
         body.requireVerifiedKycForCheckout ? "1" : "0",
         guard.auth.user.id
       );
     }
     if (typeof body.emergencyContact === "string" && body.emergencyContact.trim()) {
-      setSystemSetting("emergency_contact", body.emergencyContact.trim(), guard.auth.user.id);
+      await setSystemSetting("emergency_contact", body.emergencyContact.trim(), guard.auth.user.id);
     }
 
-    const next = getSystemControls();
-    writeAuditLog(db, {
+    const next = await getSystemControls();
+    await writeAuditLog(db, {
       actorId: guard.auth.user.id,
       actorRole: guard.auth.user.role,
       action: "admin.system_controls_updated",
@@ -75,7 +75,7 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json({
       controls: next,
-      todayGmvSatang: getTodayGmvSatang(),
+      todayGmvSatang: await getTodayGmvSatang(),
     });
   } catch {
     return NextResponse.json({ error: "ไม่สามารถอัปเดตการตั้งค่าระบบได้" }, { status: 400 });

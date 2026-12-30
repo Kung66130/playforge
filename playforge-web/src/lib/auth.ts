@@ -23,20 +23,20 @@ export function verifyPassword(password: string, stored: string): boolean {
   return crypto.timingSafeEqual(derived, expected);
 }
 
-export function createSession(userId: string): { token: string; expiresAt: string } {
+export async function createSession(userId: string): Promise<{ token: string; expiresAt: string }> {
   const db = getDb();
   const token = crypto.randomBytes(32).toString("hex");
   const now = nowIso();
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
-  db.prepare(
+  await db.prepare(
     `INSERT INTO sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)`
   ).run(token, userId, expiresAt, now);
   return { token, expiresAt };
 }
 
-export function deleteSession(token: string): void {
+export async function deleteSession(token: string): Promise<void> {
   const db = getDb();
-  db.prepare(`DELETE FROM sessions WHERE token = ?`).run(token);
+  await db.prepare(`DELETE FROM sessions WHERE token = ?`).run(token);
 }
 
 export interface AuthContext {
@@ -54,7 +54,7 @@ export async function getCurrentAuth(): Promise<AuthContext | null> {
   if (!token) return null;
 
   const db = getDb();
-  const row = db
+  const row = await db
     .prepare(
       `SELECT p.id, p.email, p.display_name, p.role, p.is_mock, p.created_at, s.expires_at
        FROM sessions s
@@ -65,11 +65,11 @@ export async function getCurrentAuth(): Promise<AuthContext | null> {
 
   if (!row) return null;
   if (new Date(row.expires_at).getTime() < Date.now()) {
-    db.prepare(`DELETE FROM sessions WHERE token = ?`).run(token);
+    await db.prepare(`DELETE FROM sessions WHERE token = ?`).run(token);
     return null;
   }
 
-  const seller = db
+  const seller = await db
     .prepare(`SELECT * FROM sellers WHERE user_id = ?`)
     .get(row.id) as SellerRow | undefined;
 

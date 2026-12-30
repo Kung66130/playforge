@@ -6,9 +6,9 @@ import { listAllCategories, listPublishedGames } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
-export default function HomePage() {
-  const games = listPublishedGames({ sort: "newest" });
-  const categories = listAllCategories();
+export default async function HomePage() {
+  const games = await listPublishedGames({ sort: "newest" });
+  const categories = await listAllCategories();
   const featured = games.find((g) => g.featured) ?? games[0] ?? null;
 
   return (
@@ -20,24 +20,24 @@ export default function HomePage() {
           className="pf-card overflow-hidden rounded-2xl border-[#3A4254]"
         >
           <div className="grid items-stretch lg:grid-cols-12">
-            <div className="relative aspect-video lg:col-span-7 lg:aspect-auto">
+            <div className="flex items-center justify-center bg-[#0D0F14] lg:col-span-7">
               <img
                 src={featured.coverImageUrl}
                 alt={`ภาพปกเกมเด่น ${featured.title}`}
-                className="h-full w-full object-cover"
+                className="aspect-video w-full object-contain"
               />
-              <div className="absolute left-4 top-4 flex flex-wrap gap-2">
-                <span className="rounded-full bg-[#FF812E] px-3 py-1 text-xs font-extrabold text-[#111318]">
-                  เกมเด่นประจำสัปดาห์
-                </span>
-                <span className="rounded-full bg-[#111318]/85 px-3 py-1 text-xs font-semibold text-[#FDBA74] border border-[#FF812E]/40">
-                  ข้อมูลจำลอง #{featured.gameCode}
-                </span>
-              </div>
             </div>
 
             <div className="flex flex-col justify-between p-6 lg:col-span-5">
               <div>
+                <div className="mb-3 flex flex-wrap gap-2">
+                  <span className="rounded-full bg-[#FF812E] px-3 py-1 text-xs font-extrabold text-[#111318]">
+                    เกมเด่นประจำสัปดาห์
+                  </span>
+                  <span className="rounded-full border border-[#FF812E]/40 bg-[#111318] px-3 py-1 text-xs font-semibold text-[#FDBA74]">
+                    ข้อมูลจำลอง #{featured.gameCode}
+                  </span>
+                </div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#FF812E]">
                   {featured.category} • {featured.seller.studioName}
                 </p>

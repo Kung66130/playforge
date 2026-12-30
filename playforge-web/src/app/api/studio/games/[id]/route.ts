@@ -16,7 +16,7 @@ export async function PATCH(
 
   const { id } = await context.params;
   const db = getDb();
-  const game = db.prepare(`SELECT * FROM games WHERE id = ?`).get(id) as GameRow | undefined;
+  const game = await db.prepare(`SELECT * FROM games WHERE id = ?`).get(id) as GameRow | undefined;
 
   if (!game) {
     return NextResponse.json({ error: "ไม่พบเกมที่ระบุ" }, { status: 404 });
@@ -52,11 +52,11 @@ export async function PATCH(
           { status: 400 }
         );
       }
-      db.prepare(
+      await db.prepare(
         `UPDATE games SET status = 'pending_review', review_note = NULL, updated_at = ? WHERE id = ?`
       ).run(now, game.id);
 
-      writeAuditLog(db, {
+      await writeAuditLog(db, {
         actorId: guard.auth.user.id,
         actorRole: guard.auth.user.role,
         action: "studio.game_submitted",
@@ -65,7 +65,7 @@ export async function PATCH(
         reason: "ส่งเกมเข้าคิวตรวจสอบผู้ดูแลระบบ",
       });
 
-      const updated = db.prepare(`SELECT * FROM games WHERE id = ?`).get(game.id);
+      const updated = await db.prepare(`SELECT * FROM games WHERE id = ?`).get(game.id);
       return NextResponse.json({ game: updated });
     }
 
@@ -111,7 +111,7 @@ export async function PATCH(
       ? "ผู้ขายแก้ไขข้อมูลสำคัญของเกมที่เผยแพร่แล้ว — ระบบนำเข้าคิวตรวจซ้ำอัตโนมัติ"
       : game.review_note;
 
-    db.prepare(
+    await db.prepare(
       `UPDATE games
        SET title = ?, tagline = ?, description = ?, category = ?, price_satang = ?,
            platform_coverage_note = ?, rights_declaration = ?, ai_disclosure = ?,
@@ -134,7 +134,7 @@ export async function PATCH(
       game.id
     );
 
-    writeAuditLog(db, {
+    await writeAuditLog(db, {
       actorId: guard.auth.user.id,
       actorRole: guard.auth.user.role,
       action: requiresReReview ? "studio.game_edited_rereview_required" : "studio.game_updated",
@@ -151,7 +151,7 @@ export async function PATCH(
       },
     });
 
-    const updated = db.prepare(`SELECT * FROM games WHERE id = ?`).get(game.id);
+    const updated = await db.prepare(`SELECT * FROM games WHERE id = ?`).get(game.id);
     return NextResponse.json({ game: updated, requiresReReview });
   } catch {
     return NextResponse.json({ error: "ไม่สามารถบันทึกการแก้ไขเกมได้" }, { status: 500 });

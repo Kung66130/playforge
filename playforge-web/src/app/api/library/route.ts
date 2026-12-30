@@ -10,7 +10,7 @@ export async function GET() {
   }
 
   const db = getDb();
-  const entitlements = db
+  const entitlements = await db
     .prepare(
       `SELECT e.id as entitlement_id, e.order_id, e.granted_at, e.status as entitlement_status,
               g.id as game_id, g.game_code, g.slug, g.title, g.tagline, g.cover_image_url, g.category, g.platform_coverage_note,
@@ -39,8 +39,8 @@ export async function GET() {
     order_no: string;
   }[];
 
-  const items = entitlements.map((item) => {
-    const approvedBuilds = db
+  const items = await Promise.all(entitlements.map(async (item) => {
+    const approvedBuilds = await db
       .prepare(
         `SELECT * FROM builds
          WHERE game_id = ? AND review_status = 'approved' AND scan_status = 'clean' AND storage_zone = 'published'
@@ -69,9 +69,9 @@ export async function GET() {
         createdAt: b.created_at,
       })),
     };
-  });
+  }));
 
-  const orders = db
+  const orders = await db
     .prepare(
       `SELECT o.id, o.order_no, o.status, o.total_satang, o.currency, o.created_at,
               oi.game_id, oi.game_title_snapshot, g.slug as game_slug,

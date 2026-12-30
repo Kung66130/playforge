@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   };
 
   const db = getDb();
-  const order = db
+  const order = await db
     .prepare(`SELECT id, buyer_id, total_satang, currency FROM orders WHERE id = ?`)
     .get(body.orderId ?? "") as
     | { id: string; buyer_id: string; total_satang: number; currency: string }

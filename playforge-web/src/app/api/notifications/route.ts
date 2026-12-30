@@ -22,13 +22,13 @@ export async function GET() {
   const notifications: UserNotification[] = [];
 
   // 1. Wishlist price-drop / active promo alerts
-  const wishlistRows = db
+  const wishlistRows = await db
     .prepare(`SELECT game_id FROM wishlists WHERE user_id = ?`)
     .all(guard.auth.user.id) as { game_id: string }[];
   const wishSet = new Set(wishlistRows.map((r) => r.game_id));
 
   if (wishSet.size > 0) {
-    const discounted = listPublishedGames().filter(
+    const discounted = (await listPublishedGames()).filter(
       (g) => wishSet.has(g.id) && g.discountPct > 0
     );
     for (const g of discounted) {
@@ -44,7 +44,7 @@ export async function GET() {
 
   // 2. Seller review status alerts (for approved/pending sellers)
   if (guard.auth.seller) {
-    const reviewedGames = db
+    const reviewedGames = await db
       .prepare(
         `SELECT id, title, status, review_note
          FROM games

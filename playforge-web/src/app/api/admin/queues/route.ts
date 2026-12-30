@@ -10,7 +10,7 @@ export async function GET() {
 
   const db = getDb();
 
-  const sellers = db
+  const sellers = await db
     .prepare(
       `SELECT s.*, p.email as user_email, p.display_name as user_display_name
        FROM sellers s
@@ -19,7 +19,7 @@ export async function GET() {
     )
     .all();
 
-  const games = db
+  const games = await db
     .prepare(
       `SELECT g.*, s.studio_name
        FROM games g
@@ -28,7 +28,7 @@ export async function GET() {
     )
     .all();
 
-  const builds = db
+  const builds = await db
     .prepare(
       `SELECT b.*, g.title as game_title, g.game_code, s.studio_name
        FROM builds b
@@ -38,7 +38,7 @@ export async function GET() {
     )
     .all();
 
-  const refunds = db
+  const refunds = await db
     .prepare(
       `SELECT r.*, o.order_no, o.total_satang, oi.game_title_snapshot, p.email as buyer_email, p.display_name as buyer_name
        FROM refunds r
@@ -49,7 +49,7 @@ export async function GET() {
     )
     .all();
 
-  const issueReports = db
+  const issueReports = await db
     .prepare(
       `SELECT ir.*, g.title as game_title, p.email as reporter_email
        FROM issue_reports ir

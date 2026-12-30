@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   }
 
   const db = getDb();
-  const entries = db
+  const entries = await db
     .prepare(
       `SELECT l.*, o.order_no, g.title as game_title
        FROM ledger_entries l
@@ -64,7 +64,7 @@ export async function GET(request: Request) {
     }
   }
 
-  const payouts = db
+  const payouts = await db
     .prepare(`SELECT * FROM payouts WHERE seller_id = ? ORDER BY created_at DESC`)
     .all(guard.seller.id);
 

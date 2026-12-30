@@ -16,7 +16,7 @@ export async function GET() {
   }
 
   const db = getDb();
-  const orders = db
+  const orders = await db
     .prepare(
       `SELECT o.*, oi.game_id, oi.game_title_snapshot, oi.unit_price_satang, oi.platform_coverage_snapshot,
               g.slug as game_slug, p.payment_method, p.status as payment_status,
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
       paymentMethod?: string;
     };
 
-    const controls = getSystemControls();
+    const controls = await getSystemControls();
     if (controls.checkoutPaused) {
       return NextResponse.json(
         {
@@ -72,8 +72,8 @@ export async function POST(request: Request) {
     const db = getDb();
     const game = (
       body.gameId
-        ? db.prepare(`SELECT * FROM games WHERE id = ? AND status = 'published'`).get(body.gameId)
-        : db.prepare(`SELECT * FROM games WHERE slug = ? AND status = 'published'`).get(body.slug ?? "")
+        ? await db.prepare(`SELECT * FROM games WHERE id = ? AND status = 'published'`).get(body.gameId)
+        : await db.prepare(`SELECT * FROM games WHERE slug = ? AND status = 'published'`).get(body.slug ?? "")
     ) as GameRow | undefined;
 
     if (!game) {
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
 
     // Week 10 & 16 guard: block checkout if seller KYC verification is required and not verified
     if (controls.requireVerifiedKycForCheckout) {
-      const sellerKyc = db
+      const sellerKyc = await db
         .prepare(`SELECT kyc_status, studio_name FROM sellers WHERE id = ?`)
         .get(game.seller_id) as { kyc_status: string; studio_name: string } | undefined;
       if (!sellerKyc || sellerKyc.kyc_status !== "verified") {
@@ -98,7 +98,7 @@ export async function POST(request: Request) {
 
     // Week 16 guard: enforce daily transaction GMV cap if configured (> 0)
     if (controls.dailyGmvCapSatang > 0) {
-      const todayGmv = getTodayGmvSatang();
+      const todayGmv = await getTodayGmvSatang();
       if (todayGmv + game.price_satang > controls.dailyGmvCapSatang) {
         return NextResponse.json(
           {
@@ -111,7 +111,7 @@ export async function POST(request: Request) {
     }
 
     // Prevent buying a game the user already owns actively
-    const existingEnt = getActiveEntitlement(guard.auth.user.id, game.id);
+    const existingEnt = await getActiveEntitlement(guard.auth.user.id, game.id);
     if (existingEnt) {
       return NextResponse.json(
         { error: "บัญชีนี้มีสิทธิ์เป็นเจ้าของเกมนี้อยู่แล้วในคลังเกม" },
@@ -123,12 +123,12 @@ export async function POST(request: Request) {
       (body.idempotencyKey ?? "").trim() || `idem_${guard.auth.user.id}_${game.id}_${Date.now()}`;
 
     // Idempotency check: return existing order if the same key was already submitted
-    const existingOrder = db
+    const existingOrder = await db
       .prepare(`SELECT * FROM orders WHERE buyer_id = ? AND idempotency_key = ?`)
       .get(guard.auth.user.id, idempotencyKey) as { id: string } | undefined;
 
     if (existingOrder) {
-      const orderDetail = db
+      const orderDetail = await db
         .prepare(
           `SELECT o.*, oi.game_id, oi.game_title_snapshot, oi.unit_price_satang, oi.platform_coverage_snapshot
            FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.id = ?`
@@ -138,7 +138,7 @@ export async function POST(request: Request) {
     }
 
     // Server-side authoritative pricing (honoring active promotions) & split snapshot
-    const activePromo = getBestActivePromotionForGame(game.id);
+    const activePromo = await getBestActivePromotionForGame(game.id);
     const priced = applyPromotionPrice(game.price_satang, activePromo);
     const split = computeOrderSplit(priced.finalPriceSatang, APP_CONFIG.defaultCommissionBps);
     const paymentMethod =
@@ -147,8 +147,8 @@ export async function POST(request: Request) {
     const now = nowIso();
     const orderNo = `PF-${APP_CONFIG.paymentMode === "mock" ? "MOCK" : "LIVE"}-${Date.now().toString().slice(-6)}-${orderId.slice(0, 4).toUpperCase()}`;
 
-    withTransaction(db, () => {
-      db.prepare(
+    await withTransaction(db, async () => {
+      await db.prepare(
         `INSERT INTO orders (id, order_no, buyer_id, idempotency_key, status, total_satang, currency, commission_bps, is_mock, created_at, updated_at)
          VALUES (?, ?, ?, ?, 'pending', ?, 'THB', ?, ?, ?, ?)`
       ).run(
@@ -163,7 +163,7 @@ export async function POST(request: Request) {
         now
       );
 
-      db.prepare(
+      await db.prepare(
         `INSERT INTO order_items (id, order_id, game_id, game_title_snapshot, unit_price_satang, commission_bps_snapshot, platform_fee_satang, seller_net_satang, platform_coverage_snapshot)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).run(
@@ -183,7 +183,7 @@ export async function POST(request: Request) {
           ? Math.round(split.totalSatang * 0.0365) + 1000
           : Math.round(split.totalSatang * 0.0165);
 
-      db.prepare(
+      await db.prepare(
         `INSERT INTO payments (id, order_id, provider, provider_payment_id, payment_method, status, amount_satang, currency, provider_fee_satang, raw_payload_json, created_at, updated_at)
          VALUES (?, ?, 'mock_psp', ?, ?, 'pending', ?, 'THB', ?, '{}', ?, ?)`
       ).run(
@@ -197,12 +197,12 @@ export async function POST(request: Request) {
         now
       );
 
-      db.prepare(
+      await db.prepare(
         `INSERT INTO telemetry_events (id, event_type, user_id, game_id, is_mock, metadata_json, created_at)
          VALUES (?, 'checkout_start', ?, ?, ?, '{}', ?)`
       ).run(newId(), guard.auth.user.id, game.id, guard.auth.user.is_mock, now);
 
-      writeAuditLog(db, {
+      await writeAuditLog(db, {
         actorId: guard.auth.user.id,
         actorRole: guard.auth.user.role,
         action: "order.created",
@@ -212,7 +212,7 @@ export async function POST(request: Request) {
       });
     });
 
-    const created = db
+    const created = await db
       .prepare(
         `SELECT o.*, oi.game_id, oi.game_title_snapshot, oi.unit_price_satang, oi.platform_coverage_snapshot
          FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.id = ?`

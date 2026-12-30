@@ -10,7 +10,7 @@ export async function GET(
 ) {
   const { id } = await context.params;
   const db = getDb();
-  const game = db
+  const game = await db
     .prepare(`SELECT id FROM games WHERE id = ? OR slug = ?`)
     .get(id, id) as { id: string } | undefined;
 
@@ -18,7 +18,7 @@ export async function GET(
     return NextResponse.json({ error: "ไม่พบเกม" }, { status: 404 });
   }
 
-  const rows = db
+  const rows = await db
     .prepare(
       `SELECT r.id, r.rating, r.recommended, r.comment, r.created_at, r.updated_at,
               p.display_name as author_name
@@ -38,7 +38,7 @@ export async function GET(
   }[];
 
   const auth = await getCurrentAuth();
-  const canReview = auth ? Boolean(getActiveEntitlement(auth.user.id, game.id)) : false;
+  const canReview = auth ? Boolean(await getActiveEntitlement(auth.user.id, game.id)) : false;
   const total = rows.length;
   const avgRating =
     total > 0 ? Number((rows.reduce((s, r) => s + r.rating, 0) / total).toFixed(1)) : 0;
@@ -65,7 +65,7 @@ export async function POST(
 
   const { id } = await context.params;
   const db = getDb();
-  const game = db
+  const game = await db
     .prepare(`SELECT id FROM games WHERE (id = ? OR slug = ?) AND status = 'published'`)
     .get(id, id) as { id: string } | undefined;
 
@@ -74,7 +74,7 @@ export async function POST(
   }
 
   // Strictly verified buyers only (must hold active entitlement)
-  const entitlement = getActiveEntitlement(guard.auth.user.id, game.id);
+  const entitlement = await getActiveEntitlement(guard.auth.user.id, game.id);
   if (!entitlement) {
     return NextResponse.json(
       { error: "เฉพาะผู้ซื้อที่มีสิทธิ์เป็นเจ้าของเกมนี้จริงเท่านั้นจึงจะเขียนรีวิวได้" },
@@ -99,16 +99,16 @@ export async function POST(
   }
 
   const now = nowIso();
-  const existing = db
+  const existing = await db
     .prepare(`SELECT id FROM game_reviews WHERE game_id = ? AND user_id = ?`)
     .get(game.id, guard.auth.user.id) as { id: string } | undefined;
 
   if (existing) {
-    db.prepare(
+    await db.prepare(
       `UPDATE game_reviews SET rating = ?, recommended = ?, comment = ?, updated_at = ? WHERE id = ?`
     ).run(rating, recommended, comment, now, existing.id);
   } else {
-    db.prepare(
+    await db.prepare(
       `INSERT INTO game_reviews (id, game_id, user_id, rating, recommended, comment, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(newId(), game.id, guard.auth.user.id, rating, recommended, comment, now, now);

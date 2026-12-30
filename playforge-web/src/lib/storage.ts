@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+import { scanFile } from "./clamav";
+import { isR2Configured, putR2Quarantine, promoteR2ToPublished, readR2 } from "./r2-adapter";
 import fs from "node:fs";
 import path from "node:path";
 import { APP_CONFIG, checkMalwareScannerReady, getStorageRoot } from "./config";
@@ -44,14 +46,13 @@ export function computeSha256(buf: Buffer): string {
 }
 
 /**
- * Validates file type, size, and runs the Phase 1 local mock ClamAV scanner.
- * In Phase 2, replace with an isolated ClamAV worker scanning Cloudflare R2 quarantine objects.
+ * Only local mock mode can use synthetic scan results.
  */
-export function validateAndScanUpload(
+export async function validateAndScanUpload(
   buf: Buffer,
   fileName: string,
   platform: BuildPlatform
-): { ok: true; mimeType: string; scan: ScanResult } | { ok: false; error: string } {
+): Promise<{ ok: true; mimeType: string; scan: ScanResult } | { ok: false; error: string }> {
   const scannerGuard = checkMalwareScannerReady();
   if (!scannerGuard.ok) {
     return scannerGuard;
@@ -86,6 +87,14 @@ export function validateAndScanUpload(
   const mimeType =
     ext === ".zip" ? "application/zip" : "text/html; charset=utf-8";
 
+  if (APP_CONFIG.clamavHost) {
+    try {
+      const status = await scanFile(buf, APP_CONFIG.clamavHost);
+      return { ok: true, mimeType, scan: { status, detail: "ClamAV: " + status } };
+    } catch {
+      return { ok: false, error: "ตรวจไฟล์ด้วย ClamAV ไม่สำเร็จ กรุณาลองใหม่" };
+    }
+  }
   // Mock ClamAV content inspection
   const sampleText = buf.subarray(0, Math.min(buf.length, 65536)).toString("utf8");
   if (
@@ -127,14 +136,14 @@ export function validateAndScanUpload(
   };
 }
 
-export function saveToQuarantine(
+export async function saveToQuarantine(
   buf: Buffer,
   originalFileName: string,
   platform: BuildPlatform,
   gameCode: string,
   version: string
-): { ok: true; meta: StoredFileMeta } | { ok: false; error: string } {
-  const checked = validateAndScanUpload(buf, originalFileName, platform);
+): Promise<{ ok: true; meta: StoredFileMeta } | { ok: false; error: string }> {
+  const checked = await validateAndScanUpload(buf, originalFileName, platform);
   if (!checked.ok) {
     return checked;
   }
@@ -143,8 +152,9 @@ export function saveToQuarantine(
   const sha256Hash = computeSha256(buf);
   const uniquePrefix = `${gameCode}_${version.replace(/[^a-zA-Z0-9._-]/g, "_")}_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
   const storageKey = `${uniquePrefix}_${safeName}`;
-  const fullPath = path.join(getZoneDir("quarantine"), storageKey);
-  fs.writeFileSync(fullPath, buf);
+  if (isR2Configured()) await putR2Quarantine(storageKey, buf, checked.mimeType);
+  else if (APP_CONFIG.mode === "live") throw new Error("R2 required");
+  else fs.writeFileSync(path.join(getZoneDir("quarantine"), storageKey), buf);
 
   return {
     ok: true,
@@ -176,7 +186,9 @@ export function saveSeededPublishedFile(
   };
 }
 
-export function promoteQuarantineToPublished(storageKey: string): string {
+export async function promoteQuarantineToPublished(storageKey: string) {
+  if (isR2Configured()) return promoteR2ToPublished(storageKey);
+  if (APP_CONFIG.mode === "live") throw new Error("R2 required");
   const srcPath = path.join(getZoneDir("quarantine"), storageKey);
   const dstPath = path.join(getZoneDir("published"), storageKey);
   if (!fs.existsSync(srcPath)) {
@@ -189,7 +201,9 @@ export function promoteQuarantineToPublished(storageKey: string): string {
   return storageKey;
 }
 
-export function readStoredBuildFile(zone: StorageZone, storageKey: string): Buffer | null {
+export async function readStoredBuildFile(zone: StorageZone, storageKey: string) {
+  if (isR2Configured()) return readR2(zone, storageKey);
+  if (APP_CONFIG.mode === "live") throw new Error("R2 required");
   const safeKey = path.basename(storageKey);
   const fullPath = path.join(getZoneDir(zone), safeKey);
   if (!fs.existsSync(fullPath)) return null;

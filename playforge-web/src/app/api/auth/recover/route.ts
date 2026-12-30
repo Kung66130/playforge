@@ -31,7 +31,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const user = db
+      const user = await db
         .prepare(
           `SELECT id, role, reset_token, reset_token_expires_at FROM profiles WHERE email = ?`
         )
@@ -50,16 +50,16 @@ export async function POST(request: Request) {
       }
 
       const now = nowIso();
-      db.prepare(
+      await db.prepare(
         `UPDATE profiles
          SET password_hash = ?, reset_token = NULL, reset_token_expires_at = NULL, updated_at = ?
          WHERE id = ?`
       ).run(hashPassword(newPassword), now, user.id);
 
       // Invalidate old sessions after password reset
-      db.prepare(`DELETE FROM sessions WHERE user_id = ?`).run(user.id);
+      await db.prepare(`DELETE FROM sessions WHERE user_id = ?`).run(user.id);
 
-      writeAuditLog(db, {
+      await writeAuditLog(db, {
         actorId: user.id,
         actorRole: user.role,
         action: "auth.password_reset",
@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     }
 
     // Default: request recovery code
-    const user = db.prepare(`SELECT id, role FROM profiles WHERE email = ?`).get(email) as
+    const user = await db.prepare(`SELECT id, role FROM profiles WHERE email = ?`).get(email) as
       | { id: string; role: string }
       | undefined;
 
@@ -86,7 +86,7 @@ export async function POST(request: Request) {
 
     const code = `PF-${crypto.randomInt(100000, 999999)}`;
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-    db.prepare(
+    await db.prepare(
       `UPDATE profiles SET reset_token = ?, reset_token_expires_at = ?, updated_at = ? WHERE id = ?`
     ).run(code, expiresAt, nowIso(), user.id);
 

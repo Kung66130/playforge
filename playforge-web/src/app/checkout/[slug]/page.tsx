@@ -13,12 +13,12 @@ export default async function CheckoutPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const game = getPublishedGameBySlug(slug);
+  const game = await getPublishedGameBySlug(slug);
   if (!game) {
     notFound();
   }
 
-  const controls = getSystemControls();
+  const controls = await getSystemControls();
   if (controls.checkoutPaused) {
     return (
       <div className="pf-card mx-auto max-w-xl rounded-2xl border-rose-500/50 p-8 text-center">
@@ -35,7 +35,7 @@ export default async function CheckoutPage({
   }
 
   const auth = await getCurrentAuth();
-  const alreadyOwned = auth ? Boolean(getActiveEntitlement(auth.user.id, game.id)) : false;
+  const alreadyOwned = auth ? Boolean(await getActiveEntitlement(auth.user.id, game.id)) : false;
 
   return (
     <CheckoutClient

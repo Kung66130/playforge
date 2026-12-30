@@ -14,7 +14,7 @@ export default async function GameDetailPage({
 }) {
   const { slug } = await params;
   const auth = await getCurrentAuth();
-  const game = getPublishedGameBySlug(slug, {
+  const game = await getPublishedGameBySlug(slug, {
     allowOwnerOrAdminUserId: auth?.user.id ?? null,
     isAdmin: auth?.user.role === "admin",
   });
@@ -23,7 +23,7 @@ export default async function GameDetailPage({
     notFound();
   }
 
-  const owned = auth ? Boolean(getActiveEntitlement(auth.user.id, game.id)) : false;
+  const owned = auth ? Boolean(await getActiveEntitlement(auth.user.id, game.id)) : false;
 
   return (
     <div className="space-y-8">

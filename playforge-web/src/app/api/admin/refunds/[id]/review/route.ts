@@ -28,7 +28,7 @@ export async function POST(
   }
 
   const db = getDb();
-  const refund = db
+  const refund = await db
     .prepare(
       `SELECT r.*, o.order_no, o.status as order_status, o.is_mock, oi.game_id, oi.unit_price_satang,
               oi.platform_fee_satang, oi.seller_net_satang, g.seller_id
@@ -74,34 +74,34 @@ export async function POST(
   }
 
   const now = nowIso();
-  withTransaction(db, () => {
-    db.prepare(
+  await withTransaction(db, async () => {
+    await db.prepare(
       `UPDATE refunds SET status = ?, reviewed_by = ?, review_note = ?, reviewed_at = ? WHERE id = ?`
     ).run(decision, guard.auth.user.id, reason, now, refund.id);
 
     if (decision === "approved") {
-      db.prepare(`UPDATE orders SET status = 'refunded', updated_at = ? WHERE id = ?`).run(
+      await db.prepare(`UPDATE orders SET status = 'refunded', updated_at = ? WHERE id = ?`).run(
         now,
         refund.order_id
       );
-      db.prepare(`UPDATE payments SET status = 'refunded', updated_at = ? WHERE order_id = ?`).run(
+      await db.prepare(`UPDATE payments SET status = 'refunded', updated_at = ? WHERE order_id = ?`).run(
         now,
         refund.order_id
       );
 
       // Revoke entitlement immediately -> blocks all future download & web-play links!
-      db.prepare(
+      await db.prepare(
         `UPDATE entitlements SET status = 'revoked', revoked_at = ?, revoke_reason = ? WHERE order_id = ?`
       ).run(now, `อนุมัติคืนเงิน (${refund.order_no}): ${reason}`, refund.order_id);
 
       // Fetch original ledger entries so reversing entries reference them explicitly
-      const origGross = db
+      const origGross = await db
         .prepare(`SELECT id FROM ledger_entries WHERE order_id = ? AND entry_type = 'sale_gross'`)
         .get(refund.order_id) as { id: string } | undefined;
-      const origComm = db
+      const origComm = await db
         .prepare(`SELECT id FROM ledger_entries WHERE order_id = ? AND entry_type = 'platform_commission'`)
         .get(refund.order_id) as { id: string } | undefined;
-      const origSeller = db
+      const origSeller = await db
         .prepare(`SELECT id FROM ledger_entries WHERE order_id = ? AND entry_type = 'seller_earning'`)
         .get(refund.order_id) as { id: string } | undefined;
 
@@ -110,7 +110,7 @@ export async function POST(
          VALUES (?, ?, ?, NULL, ?, ?, ?, 'THB', ?, ?, ?, ?)`
       );
 
-      insertRev.run(
+      await insertRev.run(
         newId(),
         refund.order_id,
         refund.id,
@@ -122,7 +122,7 @@ export async function POST(
         refund.is_mock,
         now
       );
-      insertRev.run(
+      await insertRev.run(
         newId(),
         refund.order_id,
         refund.id,
@@ -134,7 +134,7 @@ export async function POST(
         refund.is_mock,
         now
       );
-      insertRev.run(
+      await insertRev.run(
         newId(),
         refund.order_id,
         refund.id,
@@ -148,12 +148,12 @@ export async function POST(
       );
     }
 
-    db.prepare(
+    await db.prepare(
       `INSERT INTO reviews (id, target_type, target_id, reviewer_id, decision, reason, created_at)
        VALUES (?, 'refund', ?, ?, ?, ?, ?)`
     ).run(newId(), refund.id, guard.auth.user.id, decision, reason, now);
 
-    writeAuditLog(db, {
+    await writeAuditLog(db, {
       actorId: guard.auth.user.id,
       actorRole: guard.auth.user.role,
       action: `admin.refund_${decision}`,
@@ -164,6 +164,6 @@ export async function POST(
     });
   });
 
-  const updated = db.prepare(`SELECT * FROM refunds WHERE id = ?`).get(refund.id);
+  const updated = await db.prepare(`SELECT * FROM refunds WHERE id = ?`).get(refund.id);
   return NextResponse.json({ refund: updated });
 }

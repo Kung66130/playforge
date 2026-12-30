@@ -9,9 +9,9 @@ export async function GET() {
   if (!guard.ok) {
     return NextResponse.json({ error: guard.error }, { status: guard.status });
   }
-  ensureDefaultPromotion();
+  await ensureDefaultPromotion();
   const db = getDb();
-  const promotions = db
+  const promotions = await db
     .prepare(
       `SELECT p.*, g.title as game_title, g.game_code
        FROM promotions p
@@ -20,7 +20,7 @@ export async function GET() {
     )
     .all();
 
-  const games = db
+  const games = await db
     .prepare(`SELECT id, game_code, title, price_satang FROM games WHERE status = 'published' ORDER BY game_code ASC`)
     .all();
 
@@ -61,12 +61,12 @@ export async function POST(request: Request) {
   const targetGameId = body.gameId && body.gameId !== "ALL" ? body.gameId : null;
 
   try {
-    db.prepare(
+    await db.prepare(
       `INSERT INTO promotions (id, code, title, game_id, discount_pct, starts_at, ends_at, is_active, created_by, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`
     ).run(id, code, title, targetGameId, discountPct, startsAt, endsAt, guard.auth.user.id, nowIso());
 
-    writeAuditLog(db, {
+    await writeAuditLog(db, {
       actorId: guard.auth.user.id,
       actorRole: guard.auth.user.role,
       action: "admin.promotion_created",
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
       reason: `สร้างโปรโมชัน ${code} ลด ${discountPct}% (${targetGameId ? `เกม ${targetGameId}` : "ทั้งร้าน"})`,
     });
 
-    const created = db.prepare(`SELECT * FROM promotions WHERE id = ?`).get(id);
+    const created = await db.prepare(`SELECT * FROM promotions WHERE id = ?`).get(id);
     return NextResponse.json({ promotion: created }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "รหัสโปรโมชันนี้ซ้ำหรือข้อมูลไม่ถูกต้อง" }, { status: 409 });
@@ -94,11 +94,11 @@ export async function PATCH(request: Request) {
   }
 
   const db = getDb();
-  db.prepare(`UPDATE promotions SET is_active = ? WHERE id = ?`).run(
+  await db.prepare(`UPDATE promotions SET is_active = ? WHERE id = ?`).run(
     body.isActive ? 1 : 0,
     body.id
   );
-  writeAuditLog(db, {
+  await writeAuditLog(db, {
     actorId: guard.auth.user.id,
     actorRole: guard.auth.user.role,
     action: body.isActive ? "admin.promotion_enabled" : "admin.promotion_disabled",
@@ -107,6 +107,6 @@ export async function PATCH(request: Request) {
     reason: body.isActive ? "เปิดใช้งานโปรโมชัน" : "ปิดใช้งานโปรโมชัน",
   });
 
-  const updated = db.prepare(`SELECT * FROM promotions WHERE id = ?`).get(body.id);
+  const updated = await db.prepare(`SELECT * FROM promotions WHERE id = ?`).get(body.id);
   return NextResponse.json({ promotion: updated });
 }

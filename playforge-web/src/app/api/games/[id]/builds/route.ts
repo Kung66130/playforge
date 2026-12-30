@@ -16,7 +16,7 @@ export async function POST(
 
   const { id } = await context.params;
   const db = getDb();
-  const game = db.prepare(`SELECT * FROM games WHERE id = ?`).get(id) as GameRow | undefined;
+  const game = await db.prepare(`SELECT * FROM games WHERE id = ?`).get(id) as GameRow | undefined;
   if (!game) {
     return NextResponse.json({ error: "ไม่พบเกมที่ระบุ" }, { status: 404 });
   }
@@ -92,7 +92,7 @@ export async function POST(
     }
 
     // ALWAYS store into quarantine zone first; NEVER overwrite active published build
-    const stored = saveToQuarantine(buffer, fileName, platform, game.game_code, version);
+    const stored = await await saveToQuarantine(buffer, fileName, platform, game.game_code, version);
     if (!stored.ok) {
       return NextResponse.json({ error: stored.error }, { status: 400 });
     }
@@ -106,7 +106,7 @@ export async function POST(
     const reviewNote =
       reviewStatus === "rejected" ? stored.meta.scan.detail : null;
 
-    db.prepare(
+    await db.prepare(
       `INSERT INTO builds (
         id, game_id, version, platform, build_type, storage_zone, storage_key,
         file_name, file_size_bytes, sha256_hash, mime_type, scan_status, scan_detail,
@@ -131,7 +131,7 @@ export async function POST(
       now
     );
 
-    writeAuditLog(db, {
+    await writeAuditLog(db, {
       actorId: guard.auth.user.id,
       actorRole: guard.auth.user.role,
       action: "build.uploaded_quarantine",
@@ -141,7 +141,7 @@ export async function POST(
       diff: { sha256: stored.meta.sha256Hash, size: stored.meta.fileSizeBytes },
     });
 
-    const created = db.prepare(`SELECT * FROM builds WHERE id = ?`).get(buildId);
+    const created = await db.prepare(`SELECT * FROM builds WHERE id = ?`).get(buildId);
     return NextResponse.json({ build: created }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "ไม่สามารถอัปโหลดบิลด์ได้" }, { status: 500 });
@@ -162,14 +162,14 @@ export async function PATCH(
 
   const { id } = await context.params;
   const db = getDb();
-  const game = db.prepare(`SELECT * FROM games WHERE id = ?`).get(id) as GameRow | undefined;
+  const game = await db.prepare(`SELECT * FROM games WHERE id = ?`).get(id) as GameRow | undefined;
   if (!game) return NextResponse.json({ error: "ไม่พบเกม" }, { status: 404 });
   if (game.seller_id !== guard.seller.id && guard.auth.user.role !== "admin") {
     return NextResponse.json({ error: "ไม่มีสิทธิ์ย้อนรุ่นเกมนี้" }, { status: 403 });
   }
 
   const body = (await request.json()) as { targetBuildId?: string; reason?: string };
-  const target = db
+  const target = await db
     .prepare(`SELECT * FROM builds WHERE id = ? AND game_id = ?`)
     .get(body.targetBuildId ?? "", game.id) as BuildRow | undefined;
 
@@ -187,12 +187,12 @@ export async function PATCH(
     );
   }
 
-  withTransaction(db, () => {
-    db.prepare(
+  await withTransaction(db, async () => {
+    await db.prepare(
       `UPDATE builds SET is_active = 0 WHERE game_id = ? AND platform = ? AND build_type = ?`
     ).run(game.id, target.platform, target.build_type);
-    db.prepare(`UPDATE builds SET is_active = 1 WHERE id = ?`).run(target.id);
-    writeAuditLog(db, {
+    await db.prepare(`UPDATE builds SET is_active = 1 WHERE id = ?`).run(target.id);
+    await writeAuditLog(db, {
       actorId: guard.auth.user.id,
       actorRole: guard.auth.user.role,
       action: "build.rollback",
@@ -202,6 +202,6 @@ export async function PATCH(
     });
   });
 
-  const updated = db.prepare(`SELECT * FROM builds WHERE id = ?`).get(target.id);
+  const updated = await db.prepare(`SELECT * FROM builds WHERE id = ?`).get(target.id);
   return NextResponse.json({ build: updated });
 }

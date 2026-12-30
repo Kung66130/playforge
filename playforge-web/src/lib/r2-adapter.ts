@@ -26,6 +26,13 @@ function createR2Client(): S3Client {
   });
 }
 
+export async function readR2(zone: string, key: string) {
+  const Bucket = zone === "published" ? process.env.R2_PUBLISHED_BUCKET || "playforge-published"
+    : process.env.R2_QUARANTINE_BUCKET || "playforge-quarantine";
+  const { Body } = await createR2Client().send(new GetObjectCommand({ Bucket, Key: key }));
+  return Body ? Buffer.from(await Body.transformToByteArray()) : null;
+}
+
 export async function putR2Quarantine(
   storageKey: string,
   body: Buffer,

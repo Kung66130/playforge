@@ -34,7 +34,7 @@ export async function POST(
   }
 
   const db = getDb();
-  const seller = db
+  const seller = await db
     .prepare(`SELECT id, studio_name, kyc_status, provider_seller_ref FROM sellers WHERE id = ?`)
     .get(id) as
     | { id: string; studio_name: string; kyc_status: string; provider_seller_ref: string | null }
@@ -50,11 +50,11 @@ export async function POST(
       : seller.provider_seller_ref || (body.kycStatus === "verified" ? `mock_kyc_${seller.id.slice(0, 8)}` : null);
 
   const now = nowIso();
-  db.prepare(
+  await db.prepare(
     `UPDATE sellers SET kyc_status = ?, provider_seller_ref = ?, updated_at = ? WHERE id = ?`
   ).run(body.kycStatus, nextRef, now, seller.id);
 
-  writeAuditLog(db, {
+  await writeAuditLog(db, {
     actorId: guard.auth.user.id,
     actorRole: guard.auth.user.role,
     action: `admin.seller_kyc_${body.kycStatus}`,
@@ -68,6 +68,6 @@ export async function POST(
     },
   });
 
-  const updated = db.prepare(`SELECT * FROM sellers WHERE id = ?`).get(seller.id);
+  const updated = await db.prepare(`SELECT * FROM sellers WHERE id = ?`).get(seller.id);
   return NextResponse.json({ seller: updated });
 }

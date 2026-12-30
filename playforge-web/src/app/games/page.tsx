@@ -20,7 +20,7 @@ export default async function GamesCatalogPage({
   const sort =
     sp.sort === "price_asc" || sp.sort === "price_desc" ? sp.sort : "newest";
 
-  const games = listPublishedGames({
+  const games = await listPublishedGames({
     q,
     category,
     platform,
@@ -28,7 +28,7 @@ export default async function GamesCatalogPage({
     maxPriceBaht: maxPrice && !Number.isNaN(Number(maxPrice)) ? Number(maxPrice) : undefined,
     sort,
   });
-  const categories = listAllCategories();
+  const categories = await listAllCategories();
 
   return (
     <div className="space-y-6">

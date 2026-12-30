@@ -20,11 +20,11 @@ export async function GET() {
   }
 
   const db = getDb();
-  const games = db
+  const games = await db
     .prepare(`SELECT * FROM games WHERE seller_id = ? ORDER BY updated_at DESC`)
     .all(guard.seller.id) as GameRow[];
 
-  const builds = db
+  const builds = await db
     .prepare(
       `SELECT b.* FROM builds b
        JOIN games g ON g.id = b.game_id
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     }
 
     const db = getDb();
-    const countRow = db.prepare(`SELECT COUNT(*) as cnt FROM games`).get() as { cnt: number };
+    const countRow = await db.prepare(`SELECT COUNT(*) as cnt FROM games`).get() as { cnt: number };
     const gameCode = String(countRow.cnt + 1).padStart(5, "0");
     const gameId = newId();
     const slug = makeSlug(title);
@@ -99,7 +99,7 @@ export async function POST(request: Request) {
       Array.isArray(body.screenshots) && body.screenshots.length > 0 ? body.screenshots : [cover];
 
     // New games ALWAYS start as 'draft' (invisible on public storefront until approved)
-    db.prepare(
+    await db.prepare(
       `INSERT INTO games (
         id, game_code, seller_id, slug, title, tagline, description, category,
         tags_json, price_satang, currency, languages_json, content_warnings_json,
@@ -132,7 +132,7 @@ export async function POST(request: Request) {
       now
     );
 
-    writeAuditLog(db, {
+    await writeAuditLog(db, {
       actorId: guard.auth.user.id,
       actorRole: guard.auth.user.role,
       action: "studio.game_created",
@@ -141,7 +141,7 @@ export async function POST(request: Request) {
       reason: `สร้างร่างเกมใหม่: ${title}`,
     });
 
-    const created = db.prepare(`SELECT * FROM games WHERE id = ?`).get(gameId);
+    const created = await db.prepare(`SELECT * FROM games WHERE id = ?`).get(gameId);
     return NextResponse.json({ game: created }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "ไม่สามารถสร้างร่างเกมได้" }, { status: 500 });

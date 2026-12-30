@@ -30,7 +30,7 @@ export async function POST(
   }
 
   const db = getDb();
-  const build = db.prepare(`SELECT * FROM builds WHERE id = ?`).get(id) as BuildRow | undefined;
+  const build = await db.prepare(`SELECT * FROM builds WHERE id = ?`).get(id) as BuildRow | undefined;
   if (!build) {
     return NextResponse.json({ error: "ไม่พบบิลด์ที่ระบุ" }, { status: 404 });
   }
@@ -44,36 +44,36 @@ export async function POST(
 
   const now = nowIso();
   if (decision === "approved") {
-    promoteQuarantineToPublished(build.storage_key);
+    await promoteQuarantineToPublished(build.storage_key);
   }
 
-  withTransaction(db, () => {
+  await withTransaction(db, async () => {
     if (decision === "approved") {
       // Demote previous active build for same (game, platform, build_type) while keeping it approved for rollback
-      db.prepare(
+      await db.prepare(
         `UPDATE builds SET is_active = 0 WHERE game_id = ? AND platform = ? AND build_type = ?`
       ).run(build.game_id, build.platform, build.build_type);
 
-      db.prepare(
+      await db.prepare(
         `UPDATE builds
          SET storage_zone = 'published', review_status = 'approved', review_note = ?,
              reviewed_by = ?, reviewed_at = ?, is_active = 1
          WHERE id = ?`
       ).run(reason, guard.auth.user.id, now, build.id);
     } else {
-      db.prepare(
+      await db.prepare(
         `UPDATE builds
          SET review_status = ?, review_note = ?, reviewed_by = ?, reviewed_at = ?, is_active = 0
          WHERE id = ?`
       ).run(decision, reason, guard.auth.user.id, now, build.id);
     }
 
-    db.prepare(
+    await db.prepare(
       `INSERT INTO reviews (id, target_type, target_id, reviewer_id, decision, reason, created_at)
        VALUES (?, 'build', ?, ?, ?, ?, ?)`
     ).run(newId(), build.id, guard.auth.user.id, decision, reason, now);
 
-    writeAuditLog(db, {
+    await writeAuditLog(db, {
       actorId: guard.auth.user.id,
       actorRole: guard.auth.user.role,
       action: `admin.build_${decision}`,
@@ -88,6 +88,6 @@ export async function POST(
     });
   });
 
-  const updated = db.prepare(`SELECT * FROM builds WHERE id = ?`).get(build.id);
+  const updated = await db.prepare(`SELECT * FROM builds WHERE id = ?`).get(build.id);
   return NextResponse.json({ build: updated });
 }

@@ -14,26 +14,27 @@ export interface ActivePromotion {
 /**
  * Seeds a default Demo Fest sample promotion once so Phase 3 promotions are visible out-of-the-box.
  */
-export function ensureDefaultPromotion(): void {
+export async function ensureDefaultPromotion(): Promise<void> {
+  if (process.env.DATABASE_URL) return;
   const db = getDb();
-  const count = db.prepare(`SELECT COUNT(*) as cnt FROM promotions`).get() as { cnt: number };
+  const count = await db.prepare(`SELECT COUNT(*) as cnt FROM promotions`).get() as { cnt: number };
   if (count.cnt > 0) return;
 
   const now = new Date();
   const start = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
   const end = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
-  db.prepare(
+  await db.prepare(
     `INSERT OR IGNORE INTO promotions (id, code, title, game_id, discount_pct, starts_at, ends_at, is_active, created_by, created_at)
      VALUES ('promo-demofest-001', 'DEMOFEST20', 'เทศกาลเดโมไทยลดพิเศษ 20% (ตัวอย่างจำลอง)', 'game-00002', 20, ?, ?, 1, 'user-admin-1', ?)`
   ).run(start, end, nowIso());
 }
 
-export function getBestActivePromotionForGame(gameId: string): ActivePromotion | null {
-  ensureDefaultPromotion();
+export async function getBestActivePromotionForGame(gameId: string): Promise<ActivePromotion | null> {
+  await ensureDefaultPromotion();
   const db = getDb();
   const now = nowIso();
-  const rows = db
+  const rows = await db
     .prepare(
       `SELECT id, code, title, game_id, discount_pct, starts_at, ends_at
        FROM promotions

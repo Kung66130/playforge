@@ -11,12 +11,12 @@ export async function GET() {
   }
 
   const db = getDb();
-  const rows = db
+  const rows = await db
     .prepare(`SELECT game_id, created_at FROM cart_items WHERE user_id = ? ORDER BY created_at DESC`)
     .all(guard.auth.user.id) as { game_id: string; created_at: string }[];
 
   const idSet = new Set(rows.map((r) => r.game_id));
-  const games = listPublishedGames().filter((g) => idSet.has(g.id));
+  const games = (await listPublishedGames()).filter((g) => idSet.has(g.id));
   const totalSatang = games.reduce((sum, g) => sum + g.priceSatang, 0);
   const originalTotalSatang = games.reduce((sum, g) => sum + g.originalPriceSatang, 0);
 
@@ -42,18 +42,18 @@ export async function POST(request: Request) {
   }
 
   const db = getDb();
-  const game = db
+  const game = await db
     .prepare(`SELECT id FROM games WHERE id = ? AND status = 'published'`)
     .get(gameId);
   if (!game) {
     return NextResponse.json({ error: "ไม่พบเกมที่เปิดจำหน่าย" }, { status: 404 });
   }
 
-  if (getActiveEntitlement(guard.auth.user.id, gameId)) {
+  if (await getActiveEntitlement(guard.auth.user.id, gameId)) {
     return NextResponse.json({ error: "บัญชีนี้เป็นเจ้าของเกมนี้อยู่แล้ว" }, { status: 409 });
   }
 
-  db.prepare(
+  await db.prepare(
     `INSERT OR IGNORE INTO cart_items (id, user_id, game_id, created_at) VALUES (?, ?, ?, ?)`
   ).run(newId(), guard.auth.user.id, gameId, nowIso());
 
@@ -69,7 +69,7 @@ export async function DELETE(request: Request) {
   const { searchParams } = new URL(request.url);
   const db = getDb();
   if (searchParams.get("all") === "1") {
-    db.prepare(`DELETE FROM cart_items WHERE user_id = ?`).run(guard.auth.user.id);
+    await db.prepare(`DELETE FROM cart_items WHERE user_id = ?`).run(guard.auth.user.id);
     return NextResponse.json({ ok: true });
   }
 
@@ -78,7 +78,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "กรุณาระบุรหัสเกม" }, { status: 400 });
   }
 
-  db.prepare(`DELETE FROM cart_items WHERE user_id = ? AND game_id = ?`).run(
+  await db.prepare(`DELETE FROM cart_items WHERE user_id = ? AND game_id = ?`).run(
     guard.auth.user.id,
     gameId
   );

@@ -25,14 +25,14 @@ export async function POST(request: Request) {
   }
 
   const db = getDb();
-  const seller = db.prepare(`SELECT id, studio_name, status FROM sellers WHERE id = ?`).get(sellerId) as
+  const seller = await db.prepare(`SELECT id, studio_name, status FROM sellers WHERE id = ?`).get(sellerId) as
     | { id: string; studio_name: string; status: string }
     | undefined;
   if (!seller) {
     return NextResponse.json({ error: "ไม่พบร้านผู้พัฒนา" }, { status: 404 });
   }
 
-  const unsettled = db
+  const unsettled = await db
     .prepare(
       `SELECT * FROM ledger_entries
        WHERE seller_id = ? AND payout_id IS NULL
@@ -76,8 +76,8 @@ export async function POST(request: Request) {
   const periodStart = body.periodStart || now.slice(0, 10);
   const periodEnd = body.periodEnd || now.slice(0, 10);
 
-  withTransaction(db, () => {
-    db.prepare(
+  await withTransaction(db, async () => {
+    await db.prepare(
       `INSERT INTO payouts (id, payout_no, seller_id, period_start, period_end, gross_satang, refund_satang, platform_fee_satang, net_payout_satang, status, created_by, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`
     ).run(
@@ -96,10 +96,10 @@ export async function POST(request: Request) {
 
     const tagLedger = db.prepare(`UPDATE ledger_entries SET payout_id = ? WHERE id = ? AND payout_id IS NULL`);
     for (const e of unsettled) {
-      tagLedger.run(payoutId, e.id);
+      await tagLedger.run(payoutId, e.id);
     }
 
-    writeAuditLog(db, {
+    await writeAuditLog(db, {
       actorId: guard.auth.user.id,
       actorRole: guard.auth.user.role,
       action: "admin.payout_batch_created",
@@ -110,7 +110,7 @@ export async function POST(request: Request) {
     });
   });
 
-  const payout = db.prepare(`SELECT * FROM payouts WHERE id = ?`).get(payoutId);
+  const payout = await db.prepare(`SELECT * FROM payouts WHERE id = ?`).get(payoutId);
   return NextResponse.json({ payout }, { status: 201 });
 }
 
@@ -126,7 +126,7 @@ export async function PATCH(request: Request) {
     transferRef?: string;
   };
   const db = getDb();
-  const payout = db.prepare(`SELECT * FROM payouts WHERE id = ?`).get(body.payoutId ?? "") as
+  const payout = await db.prepare(`SELECT * FROM payouts WHERE id = ?`).get(body.payoutId ?? "") as
     | { id: string; payout_no: string; status: string }
     | undefined;
 
@@ -141,11 +141,11 @@ export async function PATCH(request: Request) {
   const ref = (body.transferRef ?? "").trim() || `MOCK-REF-${Date.now().toString().slice(-6)}`;
   const now = nowIso();
 
-  db.prepare(
+  await db.prepare(
     `UPDATE payouts SET status = ?, provider_transfer_ref = ?, paid_at = ? WHERE id = ?`
   ).run(nextStatus, ref, nextStatus === "paid" ? now : null, payout.id);
 
-  writeAuditLog(db, {
+  await writeAuditLog(db, {
     actorId: guard.auth.user.id,
     actorRole: guard.auth.user.role,
     action: `admin.payout_${nextStatus}`,
@@ -154,6 +154,6 @@ export async function PATCH(request: Request) {
     reason: `อัปเดตรอบจ่าย ${payout.payout_no} เป็น ${nextStatus} (อ้างอิง: ${ref})`,
   });
 
-  const updated = db.prepare(`SELECT * FROM payouts WHERE id = ?`).get(payout.id);
+  const updated = await db.prepare(`SELECT * FROM payouts WHERE id = ?`).get(payout.id);
   return NextResponse.json({ payout: updated });
 }

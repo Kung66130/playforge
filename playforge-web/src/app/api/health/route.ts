@@ -7,8 +7,10 @@ import { isR2Configured } from "@/lib/r2-adapter";
 export async function GET() {
   const pg = isPostgresConfigured() ? await checkPostgresHealth() : { connected: false };
 
+  const ready = (isPostgresConfigured() ? pg.connected : APP_CONFIG.mode !== "live") &&
+    (APP_CONFIG.mode !== "live" || (isR2Configured() && !!APP_CONFIG.clamavHost));
   return NextResponse.json({
-    ok: true,
+    ok: ready,
     service: "playforge-web",
     mode: APP_CONFIG.mode,
     paymentMode: APP_CONFIG.paymentMode,
@@ -25,5 +27,5 @@ export async function GET() {
       paymentGateway:
         APP_CONFIG.paymentMode === "live" ? "blocked_until_psp_wired" : "mock_psp",
     },
-  });
+  }, { status: ready ? 200 : 503 });
 }

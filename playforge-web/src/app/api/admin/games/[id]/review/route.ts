@@ -28,7 +28,7 @@ export async function POST(
   }
 
   const db = getDb();
-  const game = db.prepare(`SELECT id, status, title FROM games WHERE id = ?`).get(id) as
+  const game = await db.prepare(`SELECT id, status, title FROM games WHERE id = ?`).get(id) as
     | { id: string; status: string; title: string }
     | undefined;
 
@@ -39,19 +39,19 @@ export async function POST(
   const nextStatus = decision === "approved" ? "published" : decision;
   const now = nowIso();
 
-  withTransaction(db, () => {
-    db.prepare(
+  await withTransaction(db, async () => {
+    await db.prepare(
       `UPDATE games
        SET status = ?, review_note = ?, published_at = CASE WHEN ? = 'published' AND published_at IS NULL THEN ? ELSE published_at END, updated_at = ?
        WHERE id = ?`
     ).run(nextStatus, reason, nextStatus, now, now, game.id);
 
-    db.prepare(
+    await db.prepare(
       `INSERT INTO reviews (id, target_type, target_id, reviewer_id, decision, reason, created_at)
        VALUES (?, 'game', ?, ?, ?, ?, ?)`
     ).run(newId(), game.id, guard.auth.user.id, decision, reason, now);
 
-    writeAuditLog(db, {
+    await writeAuditLog(db, {
       actorId: guard.auth.user.id,
       actorRole: guard.auth.user.role,
       action: `admin.game_${decision}`,
@@ -62,6 +62,6 @@ export async function POST(
     });
   });
 
-  const updated = db.prepare(`SELECT * FROM games WHERE id = ?`).get(game.id);
+  const updated = await db.prepare(`SELECT * FROM games WHERE id = ?`).get(game.id);
   return NextResponse.json({ game: updated });
 }
