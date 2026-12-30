@@ -102,8 +102,13 @@ export function StudioClient() {
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [payoutNote, setPayoutNote] = useState("");
-  const [rightsStmt, setRightsStmt] = useState("ยืนยันว่าเป็นเจ้าของสิทธิ์หรือมีใบอนุญาตเผยแพร่ถูกต้อง");
+  const [rightsStmt] = useState("ยืนยันว่าเป็นเจ้าของสิทธิ์หรือมีใบอนุญาตเผยแพร่ถูกต้อง");
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsModalOpen, setTermsModalOpen] = useState(false);
+  const canSubmitSeller =
+    studioName.trim().length >= 2 &&
+    contactEmail.trim().length > 0 &&
+    termsAccepted;
 
   // New Draft Game Form
   const [newTitle, setNewTitle] = useState("");
@@ -443,20 +448,12 @@ export function StudioClient() {
                   className="w-full rounded-xl border border-[#2E3442] bg-[#111318] px-3.5 py-2.5 text-[#F5F6F8]"
                 />
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#A6B0C3]">คำรับรองสิทธิ์การเผยแพร่ *</label>
-                <textarea
-                  required
-                  rows={2}
-                  value={rightsStmt}
-                  onChange={(e) => setRightsStmt(e.target.value)}
-                  className="w-full rounded-xl border border-[#2E3442] bg-[#111318] p-3 text-[#F5F6F8]"
-                />
-              </div>
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#2E3442] bg-[#111318]/70 p-3 text-xs text-[#D4DBE8]">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#2E3442] bg-[#111318]/70 p-3.5 text-xs text-[#D4DBE8]">
                 <input
                   type="checkbox"
                   required
+                  checked={termsAccepted}
+                  onChange={(e) => setTermsAccepted(e.target.checked)}
                   className="mt-0.5 h-4 w-4 shrink-0 accent-[#FF812E]"
                 />
                 <span>
@@ -468,10 +465,14 @@ export function StudioClient() {
                   >
                     ข้อตกลงผู้พัฒนาและนโยบายลิขสิทธิ์ Playforge
                   </button>{" "}
-                  และยืนยันว่าเกมที่นำมาเผยแพร่เป็นผลงานที่มีสิทธิ์ถูกต้อง ไม่ละเมิดลิขสิทธิ์ของผู้อื่น
+                  และยืนยันว่าเกมที่นำมาเผยแพร่เป็นผลงานที่มีสิทธิ์ถูกต้อง ไม่ละเมิดลิขสิทธิ์ของผู้อื่น *
                 </span>
               </label>
-              <button type="submit" className="pf-btn-primary w-full rounded-xl px-5 py-3 text-sm">
+              <button
+                type="submit"
+                disabled={!canSubmitSeller}
+                className="pf-btn-primary w-full rounded-xl px-5 py-3 text-sm transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+              >
                 ส่งคำขอเปิดร้านผู้พัฒนา
               </button>
             </form>
@@ -486,23 +487,23 @@ export function StudioClient() {
               onClick={() => setTermsModalOpen(false)}
             >
               <div
-                className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#2E3442] bg-[#181C24] p-6 text-sm text-[#D4DBE8] shadow-2xl"
+                className="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[#2E3442] bg-[#181C24] p-7 text-sm text-[#D4DBE8] shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex items-start justify-between gap-4 border-b border-[#2E3442] pb-3">
-                  <h3 id="seller-terms-title" className="text-lg font-bold text-[#F5F6F8]">
+                <div className="flex items-start justify-between gap-4 border-b border-[#2E3442] pb-4">
+                  <h3 id="seller-terms-title" className="text-xl font-bold text-[#F5F6F8]">
                     ข้อตกลงผู้พัฒนาและนโยบายลิขสิทธิ์ Playforge
                   </h3>
                   <button
                     type="button"
                     onClick={() => setTermsModalOpen(false)}
-                    className="rounded-lg border border-[#2E3442] px-2.5 py-1 text-xs text-[#A6B0C3] hover:border-[#FF812E] hover:text-[#F5F6F8]"
+                    className="rounded-lg border border-[#2E3442] px-3 py-1.5 text-xs text-[#A6B0C3] hover:border-[#FF812E] hover:text-[#F5F6F8]"
                   >
                     ปิด
                   </button>
                 </div>
 
-                <div className="mt-4 space-y-3.5 text-xs leading-relaxed">
+                <div className="mt-5 space-y-4 text-sm leading-relaxed">
                   <p className="rounded-xl border border-[#2E3442] bg-[#111318] p-3 text-[#A6B0C3]">
                     ข้อตกลงฉบับนี้ใช้บังคับระหว่างผู้พัฒนา/สตูดิโอ (&ldquo;ผู้พัฒนา&rdquo;) กับแพลตฟอร์ม Playforge (&ldquo;แพลตฟอร์ม&rdquo;) เพื่อกำหนดเงื่อนไขการเผยแพร่เกม ไฟล์บิลด์ และสื่อประกอบบน Playforge
                   </p>
