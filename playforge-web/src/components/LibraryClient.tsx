@@ -307,7 +307,7 @@ export function LibraryClient() {
 
                 <div className="text-right">
                   <div className="text-base font-extrabold text-[#F5F6F8]">
-                    {formatBaht(ord.total_satang)}
+                    {ord.total_satang === 0 ? "ฟรี" : formatBaht(ord.total_satang)}
                   </div>
                   <div className="mt-1">
                     <span className="rounded-md bg-[#161920] px-2 py-0.5 font-bold uppercase text-[#D4DBE8]">
@@ -323,6 +323,8 @@ export function LibraryClient() {
                     คำขอคืนเงิน: <strong className="uppercase">{ord.refund_status}</strong> — เหตุผล: {ord.refund_reason}
                     {ord.refund_review_note && ` (หมายเหตุผู้ดูแล: ${ord.refund_review_note})`}
                   </div>
+                ) : ord.total_satang === 0 && ord.status === "paid" ? (
+                  <span className="text-[#A6B0C3]">รับเกมฟรี</span>
                 ) : ord.status === "paid" ? (
                   <button
                     type="button"
