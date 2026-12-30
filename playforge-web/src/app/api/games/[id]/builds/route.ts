@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireApprovedSeller } from "@/lib/auth";
 import { newId, nowIso, withTransaction, writeAuditLog } from "@/lib/db";
 import { getDb } from "@/lib/seed";
+import { APP_CONFIG } from "@/lib/config";
 import { createSimpleZipBuffer, saveToQuarantine } from "@/lib/storage";
 import type { BuildPlatform, BuildRow, BuildType, GameRow } from "@/lib/types";
 
@@ -42,12 +43,16 @@ export async function POST(
       changelog = String(form.get("changelog") ?? "").trim();
       rightsConfirmed = form.get("rightsConfirmed") === "true" || form.get("rightsConfirmed") === "on";
       const file = form.get("file");
-      if (!(file instanceof File)) {
+      if (!(file instanceof File) || file.size === 0) {
         return NextResponse.json({ error: "กรุณาแนบไฟล์บิลด์เกม" }, { status: 400 });
       }
       fileName = file.name;
       buffer = Buffer.from(await file.arrayBuffer());
     } else {
+      if (APP_CONFIG.mode !== "mock" || process.env.RENDER || process.env.RENDER_SERVICE_ID ||
+          process.env.DATABASE_URL || process.env.R2_ACCOUNT_ID) {
+        return NextResponse.json({ error: "กรุณาแนบไฟล์เกมก่อนอัปโหลด" }, { status: 400 });
+      }
       // JSON upload helper (supports automated testing and quick dev sample uploads)
       const body = (await request.json()) as {
         version?: string;

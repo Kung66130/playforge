@@ -177,7 +177,6 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
   const [buildFile, setBuildFile] = useState<File | null>(null);
   const [transfer,setTransfer]=useState<AbortController|null>(null);
   const [progress,setProgress]=useState("");
-  const [mockScanTrigger, setMockScanTrigger] = useState<"clean" | "infected" | "scanfail">("clean");
 
   // Report date range
   const [fromDate, setFromDate] = useState("2025-01-01");
@@ -333,7 +332,11 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
 
     let res: Response;
     if (transfer) return;
-    if(buildFile && buildPlatform==="windows" && buildFile.size>8*1024*1024){
+    if (!buildFile || buildFile.size === 0) {
+      setMsg({ type: "err", text: "กรุณาแนบไฟล์เกมก่อนอัปโหลด" });
+      return;
+    }
+    if(buildPlatform==="windows" && buildFile.size>8*1024*1024){
       const control=new AbortController();
       setTransfer(control);
       try {
@@ -342,7 +345,7 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
         setMsg({type:"err",text:control.signal.aborted?"พักแล้ว กดอัปโหลดด้วยไฟล์และรายละเอียดเดิมเพื่อส่งต่อ":error instanceof Error?error.message:"อัปโหลดไม่สำเร็จ"});
         return;
       } finally {setTransfer(null);setProgress("");}
-    } else if (buildFile) {
+    } else {
       const fd = new FormData();
       fd.append("version", buildVersion);
       fd.append("platform", buildPlatform);
@@ -353,26 +356,6 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
       res = await fetch(`/api/games/${selectedGameId}/builds`, {
         method: "POST",
         body: fd,
-      });
-    } else {
-      // Quick sample package upload (supports clean / infected / scanfail testing)
-      const contentText =
-        mockScanTrigger === "infected"
-          ? "PLAYFORGE_TEST_INFECTED_SAMPLE"
-          : mockScanTrigger === "scanfail"
-            ? "PLAYFORGE_TEST_SCAN_FAIL_SAMPLE"
-            : undefined;
-      res = await fetch(`/api/games/${selectedGameId}/builds`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          version: buildVersion,
-          platform: buildPlatform,
-          buildType,
-          changelog: buildChangelog || `อัปเดตเวอร์ชัน ${buildVersion}`,
-          rightsConfirmed: buildRightsOk,
-          contentText,
-        }),
       });
     }
 
@@ -935,29 +918,18 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
             </div>
 
             <div>
-              <label className="mb-1 block text-[#A6B0C3]">ไฟล์เกม (.zip หรือ .html — ถ้าไม่แนบจะสร้างไฟล์จำลองให้อัตโนมัติ)</label>
+              <label htmlFor="studio-build-file" className="mb-1 block text-[#A6B0C3]">ไฟล์เกม {buildPlatform === "windows" ? "(.zip)" : "(.html หรือ .zip)"} *</label>
               <input
+                id="studio-build-file"
                 type="file"
+                required
+                accept={buildPlatform === "windows" ? ".zip" : ".html,.htm,.zip"}
                 disabled={!!transfer}
                 onChange={(e) => setBuildFile(e.target.files?.[0] ?? null)}
                 className="w-full rounded-lg border border-[#2E3442] bg-[#111318] p-2 text-[#F5F6F8]"
               />
             </div>
 
-            {!buildFile && (
-              <div>
-                <label className="mb-1 block text-[#A6B0C3]">โหมดสร้างไฟล์จำลองเพื่อทดสอบสแกนเนอร์</label>
-                <select
-                  value={mockScanTrigger}
-                  onChange={(e) => setMockScanTrigger(e.target.value as "clean" | "infected" | "scanfail")}
-                  className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-[#F5F6F8]"
-                >
-                  <option value="clean">ไฟล์ปกติ (MockClamAV = clean → ส่งเข้าคิวรอตรวจ)</option>
-                  <option value="infected">จำลองไฟล์ติดมัลแวร์ (EICAR → กักกัน/ปฏิเสธอัตโนมัติ)</option>
-                  <option value="scanfail">จำลองสแกนล้มเหลว (failed → เข้าถึงจากหน้าร้านไม่ได้)</option>
-                </select>
-              </div>
-            )}
 
             <div>
               <label className="mb-1 block text-[#A6B0C3]">บันทึกการเปลี่ยนแปลง (Changelog)</label>
