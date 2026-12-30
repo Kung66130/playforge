@@ -264,7 +264,7 @@ export function StudioClient() {
     if (!res.ok) {
       setMsg({ type: "err", text: data.error || "ส่งคำขอเปิดร้านไม่สำเร็จ" });
     } else {
-      setMsg({ type: "ok", text: "ส่งคำขอเปิดร้านผู้พัฒนาเรียบร้อยแล้ว (สถานะ: รอผู้ดูแลตรวจสอบ)" });
+      setMsg({ type: "ok", text: "เปิดร้านผู้พัฒนาเรียบร้อยแล้ว สามารถสร้างเกมและอัปโหลดไฟล์ได้ทันที" });
       loadAll();
     }
   }
@@ -292,10 +292,19 @@ export function StudioClient() {
     if (!res.ok) {
       setMsg({ type: "err", text: data.error || "สร้างร่างเกมไม่สำเร็จ" });
     } else {
-      setMsg({ type: "ok", text: `บันทึกร่างเกม "${data.game.title}" เรียบร้อยแล้ว (ยังไม่แสดงบนหน้าร้านจนกว่าจะส่งตรวจและอนุมัติ)` });
+      setMsg({
+        type: "ok",
+        text: `บันทึกร่างเกม "${data.game.title}" เรียบร้อยแล้ว — ขั้นตอนถัดไป: อัปโหลดไฟล์เกม (Windows .zip หรือ Web)`,
+      });
       setNewTitle("");
       setNewTagline("");
       setNewDesc("");
+      setNewCover("");
+      setCoverFileName(null);
+      if (data.game?.id) {
+        setSelectedGameId(data.game.id);
+      }
+      setTab("builds");
       loadAll();
     }
   }
