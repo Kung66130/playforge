@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
-import { APP_CONFIG } from "@/lib/config";
+import { APP_CONFIG, checkPaymentGatewayReady } from "@/lib/config";
 import { newId, nowIso, withTransaction, writeAuditLog } from "@/lib/db";
 import { computeOrderSplit } from "@/lib/money";
 import { applyPromotionPrice, getBestActivePromotionForGame } from "@/lib/promotions";
@@ -41,6 +41,14 @@ export async function POST(request: Request) {
   }
 
   try {
+    const gatewayCheck = checkPaymentGatewayReady();
+    if (!gatewayCheck.ok) {
+      return NextResponse.json(
+        { error: gatewayCheck.error, code: "LIVE_PAYMENT_NOT_CONFIGURED" },
+        { status: 503 }
+      );
+    }
+
     const body = (await request.json()) as {
       gameId?: string;
       slug?: string;

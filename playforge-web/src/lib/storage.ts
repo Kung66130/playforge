@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { APP_CONFIG, getStorageRoot } from "./config";
+import { APP_CONFIG, checkMalwareScannerReady, getStorageRoot } from "./config";
 import type { BuildPlatform, ScanStatus, StorageZone } from "./types";
 
 const EICAR_SIGNATURE =
@@ -52,6 +52,11 @@ export function validateAndScanUpload(
   fileName: string,
   platform: BuildPlatform
 ): { ok: true; mimeType: string; scan: ScanResult } | { ok: false; error: string } {
+  const scannerGuard = checkMalwareScannerReady();
+  if (!scannerGuard.ok) {
+    return scannerGuard;
+  }
+
   if (buf.length === 0) {
     return { ok: false, error: "ไฟล์ว่างเปล่า ไม่สามารถอัปโหลดได้" };
   }

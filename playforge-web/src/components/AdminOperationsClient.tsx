@@ -35,8 +35,21 @@ export function AdminOperationsClient() {
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    fetch("/api/admin/system").then(async (res) => {
+      if (!active || !res.ok) return;
+      const data = await res.json();
+      setControls(data.controls);
+      setTodayGmvSatang(data.todayGmvSatang ?? 0);
+      setPauseReason(data.controls.checkoutPauseReason || "");
+      setDailyCapBaht(String(Math.round((data.controls.dailyGmvCapSatang ?? 0) / 100)));
+      setRequireKyc(Boolean(data.controls.requireVerifiedKycForCheckout));
+      setEmergencyContact(data.controls.emergencyContact || "");
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function toggleKillSwitch(nextPaused: boolean) {
     setBusy(true);

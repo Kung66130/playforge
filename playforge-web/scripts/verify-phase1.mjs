@@ -506,11 +506,24 @@ async function run() {
     );
   });
 
+  // 13. Security Hardening: Editing a published game's critical fields requires admin re-review
+  await test("Security Hardening: Editing published game price forces pending_review re-approval", async () => {
+    const seller3 = new CookieClient();
+    await seller3.login("seller3@playforge.local", "Seller1234!");
+    const editPub = await seller3.req("/api/studio/games/game-00003", {
+      method: "PATCH",
+      json: { priceBaht: 99 },
+    });
+    assert.equal(editPub.status, 200);
+    assert.equal(editPub.data.requiresReReview, true);
+    assert.equal(editPub.data.game.status, "pending_review");
+  });
+
   // Unused crypto reference check to ensure webhook signing helper matches
   assert.ok(typeof crypto.createHmac === "function");
   assert.ok(WEBHOOK_SECRET.length > 0);
 
-  console.log(`\nSummary: ${passed}/12 automated verification groups passed.\n`);
+  console.log(`\nSummary: ${passed}/13 automated verification groups passed.\n`);
 }
 
 run().catch((err) => {

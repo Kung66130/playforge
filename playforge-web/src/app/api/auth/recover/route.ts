@@ -91,9 +91,11 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      message: "สร้างรหัสกู้บัญชีเรียบร้อยแล้ว (มีอายุ 15 นาที)",
-      // Shown ONLY in mock local dev mode since no real email service is connected in Phase 1
-      mockRecoveryCode: APP_CONFIG.mode === "mock" ? code : undefined,
+      message: APP_CONFIG.allowDevRecoveryCode
+        ? "สร้างรหัสกู้บัญชีจำลองสำหรับเครื่องพัฒนาเรียบร้อยแล้ว (มีอายุ 15 นาที)"
+        : "หากอีเมลนี้อยู่ในระบบ ระบบจะส่งคำแนะนำการกู้บัญชีผ่านอีเมล (ปิดการแสดงรหัสผ่าน API บนเซิร์ฟเวอร์สาธารณะ)",
+      // Strictly restricted to non-Render local development / explicit test opt-in
+      mockRecoveryCode: APP_CONFIG.allowDevRecoveryCode ? code : undefined,
       expiresAt,
     });
   } catch {

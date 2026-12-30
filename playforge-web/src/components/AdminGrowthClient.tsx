@@ -103,8 +103,23 @@ export function AdminGrowthClient() {
   }, []);
 
   useEffect(() => {
-    void loadAll();
-  }, [loadAll]);
+    let active = true;
+    Promise.all([
+      fetch("/api/admin/reconciliation"),
+      fetch("/api/admin/promotions"),
+    ]).then(async ([rRes, pRes]) => {
+      if (!active) return;
+      if (rRes.ok) setRecon(await rRes.json());
+      if (pRes.ok) {
+        const pData = await pRes.json();
+        setPromos(pData.promotions ?? []);
+        setGames(pData.games ?? []);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     void fetch(`/api/launcher/manifest/${manifestGameId}`)

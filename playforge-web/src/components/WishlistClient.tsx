@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { GameCard } from "./GameCard";
 import type { PublicGameSummary } from "@/lib/types";
 
@@ -9,19 +9,20 @@ export function WishlistClient() {
   const [games, setGames] = useState<PublicGameSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    const res = await fetch("/api/wishlist");
-    if (res.ok) {
-      const data = await res.json();
-      setGames(data.games ?? []);
-    }
-    setLoading(false);
-  }, []);
-
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    fetch("/api/wishlist").then(async (res) => {
+      if (!active) return;
+      if (res.ok) {
+        const data = await res.json();
+        setGames(data.games ?? []);
+      }
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function removeGame(gameId: string) {
     await fetch(`/api/wishlist?gameId=${encodeURIComponent(gameId)}`, { method: "DELETE" });

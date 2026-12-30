@@ -70,34 +70,66 @@ export async function PATCH(
     }
 
     const nextTitle = body.title !== undefined ? body.title.trim() : game.title;
+    const nextTagline = body.tagline !== undefined ? body.tagline.trim() : game.tagline;
+    const nextDescription =
+      body.description !== undefined ? body.description.trim() : game.description;
+    const nextCategory = body.category !== undefined ? body.category.trim() : game.category;
     const nextPriceSatang =
       body.priceBaht !== undefined ? bahtToSatang(Number(body.priceBaht)) : game.price_satang;
+    const nextCoverage =
+      body.platformCoverageNote !== undefined
+        ? body.platformCoverageNote.trim()
+        : game.platform_coverage_note;
+    const nextRights =
+      body.rightsDeclaration !== undefined
+        ? body.rightsDeclaration.trim()
+        : game.rights_declaration;
+    const nextAi =
+      body.aiDisclosure !== undefined ? body.aiDisclosure.trim() : game.ai_disclosure;
+    const nextCover =
+      body.coverImageUrl !== undefined ? body.coverImageUrl.trim() : game.cover_image_url;
+    const nextRefund =
+      body.refundPolicy !== undefined ? body.refundPolicy.trim() : game.refund_policy;
 
     if (nextTitle.length < 2 || nextPriceSatang < 0) {
       return NextResponse.json({ error: "ข้อมูลชื่อเกมหรือราคาไม่ถูกต้อง" }, { status: 400 });
     }
 
+    // Security invariant: editing critical fields on a published game MUST trigger admin re-review
+    const criticalChanged =
+      nextTitle !== game.title ||
+      nextDescription !== game.description ||
+      nextPriceSatang !== game.price_satang ||
+      nextCoverage !== game.platform_coverage_note ||
+      nextRights !== game.rights_declaration ||
+      nextAi !== game.ai_disclosure ||
+      nextRefund !== game.refund_policy;
+
+    const requiresReReview = game.status === "published" && criticalChanged;
+    const nextStatus = requiresReReview ? "pending_review" : game.status;
+    const nextReviewNote = requiresReReview
+      ? "ผู้ขายแก้ไขข้อมูลสำคัญของเกมที่เผยแพร่แล้ว — ระบบนำเข้าคิวตรวจซ้ำอัตโนมัติ"
+      : game.review_note;
+
     db.prepare(
       `UPDATE games
        SET title = ?, tagline = ?, description = ?, category = ?, price_satang = ?,
            platform_coverage_note = ?, rights_declaration = ?, ai_disclosure = ?,
-           cover_image_url = ?, refund_policy = ?, updated_at = ?
+           cover_image_url = ?, refund_policy = ?, status = ?, review_note = ?, updated_at = ?
        WHERE id = ?`
     ).run(
       nextTitle,
-      body.tagline !== undefined ? body.tagline.trim() : game.tagline,
-      body.description !== undefined ? body.description.trim() : game.description,
-      body.category !== undefined ? body.category.trim() : game.category,
+      nextTagline,
+      nextDescription,
+      nextCategory,
       nextPriceSatang,
-      body.platformCoverageNote !== undefined
-        ? body.platformCoverageNote.trim()
-        : game.platform_coverage_note,
-      body.rightsDeclaration !== undefined
-        ? body.rightsDeclaration.trim()
-        : game.rights_declaration,
-      body.aiDisclosure !== undefined ? body.aiDisclosure.trim() : game.ai_disclosure,
-      body.coverImageUrl !== undefined ? body.coverImageUrl.trim() : game.cover_image_url,
-      body.refundPolicy !== undefined ? body.refundPolicy.trim() : game.refund_policy,
+      nextCoverage,
+      nextRights,
+      nextAi,
+      nextCover,
+      nextRefund,
+      nextStatus,
+      nextReviewNote,
       now,
       game.id
     );
@@ -105,14 +137,22 @@ export async function PATCH(
     writeAuditLog(db, {
       actorId: guard.auth.user.id,
       actorRole: guard.auth.user.role,
-      action: "studio.game_updated",
+      action: requiresReReview ? "studio.game_edited_rereview_required" : "studio.game_updated",
       targetType: "game",
       targetId: game.id,
-      reason: "อัปเดตข้อมูลเกมในสตูดิโอ",
+      reason: requiresReReview
+        ? "แก้ไขข้อมูลสำคัญของเกมที่เผยแพร่แล้ว จึงส่งเข้าคิวตรวจซ้ำอัตโนมัติ"
+        : "อัปเดตข้อมูลเกมในสตูดิโอ",
+      diff: {
+        previousStatus: game.status,
+        nextStatus,
+        priceChanged: nextPriceSatang !== game.price_satang,
+        titleChanged: nextTitle !== game.title,
+      },
     });
 
     const updated = db.prepare(`SELECT * FROM games WHERE id = ?`).get(game.id);
-    return NextResponse.json({ game: updated });
+    return NextResponse.json({ game: updated, requiresReReview });
   } catch {
     return NextResponse.json({ error: "ไม่สามารถบันทึกการแก้ไขเกมได้" }, { status: 500 });
   }
