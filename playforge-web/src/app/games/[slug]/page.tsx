@@ -140,10 +140,6 @@ export default async function GameDetailPage({
                   )}
                 </dd>
               </div>
-              <div>
-                <dt className="text-[#A6B0C3]">เงื่อนไขการคืนเงิน</dt>
-                <dd className="mt-1 leading-relaxed text-[#D4DBE8]">{game.refundPolicy}</dd>
-              </div>
             </dl>
           </section>
 

@@ -1,3 +1,5 @@
+import { APP_CONFIG } from "@/lib/config";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { CartClient } from "@/components/CartClient";
 import { getCurrentAuth } from "@/lib/auth";
@@ -5,6 +7,7 @@ import { getCurrentAuth } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 
 export default async function CartPage() {
+  if (APP_CONFIG.freeOnlyMode) redirect("/games");
   const auth = await getCurrentAuth();
   if (!auth) {
     return (

@@ -50,7 +50,6 @@ export function SiteHeader({
     { href: "/games", label: t.browse },
     { href: "/fest", label: t.fest },
     { href: "/wishlist", label: t.wishlist },
-    { href: "/cart", label: t.cart },
     { href: "/library", label: t.library },
     { href: "/studio", label: hasSellerProfile ? t.studio : t.becomeSeller },
   ];

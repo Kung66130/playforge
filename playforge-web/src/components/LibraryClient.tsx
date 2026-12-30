@@ -53,7 +53,7 @@ interface OrderHistoryRow {
   refund_review_note: string | null;
 }
 
-export function LibraryClient() {
+export function LibraryClient({freeOnly}: {freeOnly: boolean}) {
   const [tab, setTab] = useState<"games" | "orders">("games");
   const [items, setItems] = useState<LibraryItem[]>([]);
   const [orders, setOrders] = useState<OrderHistoryRow[]>([]);
@@ -159,7 +159,7 @@ export function LibraryClient() {
         <div>
           <h1 className="text-2xl font-extrabold text-[#F5F6F8]">คลังเกมและคำสั่งซื้อของฉัน</h1>
           <p className="mt-1 text-xs text-[#A6B0C3]">
-            แสดงเฉพาะเกมที่มีสิทธิ์ใช้งาน ดาวน์โหลด Windows ซ้ำด้วยลิงก์อายุสั้น เปิดเกมเว็บ ดูประวัติอัปเดต และยื่นขอคืนเงินได้จากที่นี่
+            แสดงเฉพาะเกมที่มีสิทธิ์ใช้งาน ดาวน์โหลด Windows ซ้ำด้วยลิงก์อายุสั้น เปิดเกมเว็บ ดูประวัติอัปเดต
           </p>
         </div>
 
@@ -175,7 +175,7 @@ export function LibraryClient() {
           >
             เกมที่มีสิทธิ์ ({items.length})
           </button>
-          <button
+          {!freeOnly && <button
             type="button"
             onClick={() => setTab("orders")}
             className={`rounded-xl px-4 py-2 text-xs font-bold ${
@@ -185,7 +185,7 @@ export function LibraryClient() {
             }`}
           >
             ประวัติคำสั่งซื้อ & คืนเงิน ({orders.length})
-          </button>
+          </button>}
         </div>
       </div>
 

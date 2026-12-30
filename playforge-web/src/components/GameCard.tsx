@@ -61,7 +61,7 @@ export function GameCard({ game }: { game: PublicGameSummary }) {
           </div>
 
           <div className="flex items-center justify-between gap-2 border-t border-[#2E3442] pt-3">
-            <div className="flex items-baseline gap-2">
+            {game.originalPriceSatang > 0 && <div className="flex items-baseline gap-2">
               {game.discountPct > 0 && (
                 <span className="rounded bg-[#FF812E] px-1.5 py-0.5 text-[10px] font-extrabold text-[#111318]">
                   -{game.discountPct}%
@@ -75,7 +75,7 @@ export function GameCard({ game }: { game: PublicGameSummary }) {
                   {formatBaht(game.originalPriceSatang)}
                 </span>
               )}
-            </div>
+            </div>}
             <div className="flex items-center gap-2">
               {game.activeBuilds.webDemo && (
                 <Link

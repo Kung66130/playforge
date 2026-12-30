@@ -19,7 +19,7 @@ export default async function LegalPage() {
           ร่างเอกสารนโยบายสำหรับตรวจทางกฎหมายก่อนเปิดรับเงินจริง (Section 08)
         </span>
         <h1 className="mt-3 text-2xl font-extrabold text-[#F5F6F8]">
-          ข้อตกลงผู้ซื้อ ผู้ขาย นโยบายคืนเงิน PDPA และแจ้งละเมิดลิขสิทธิ์
+          ข้อตกลงการใช้งาน ความเป็นส่วนตัว และการแจ้งละเมิดลิขสิทธิ์
         </h1>
         <p className="mt-1 text-xs text-[#A6B0C3]">
           ช่องทางติดต่อเหตุฉุกเฉิน: <b className="text-[#F5F6F8]">{controls.emergencyContact}</b>
@@ -28,10 +28,8 @@ export default async function LegalPage() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="pf-card space-y-2 rounded-2xl p-5 text-xs leading-relaxed text-[#D4DBE8]">
-          <h2 className="text-sm font-bold text-[#FF812E]">1. ข้อตกลงผู้ซื้อและนโยบายคืนเงิน</h2>
-          <p>• การซื้อเกมดิจิทัลบน Playforge ให้สิทธิ์ใช้งานตามแพลตฟอร์มที่ระบุไว้ชัดเจนบนหน้าเกม</p>
-          <p>• สามารถยื่นคำขอคืนเงินได้ภายใน 14 วันผ่านหน้าคลังเกม หากไฟล์มีปัญหาหรือไม่สามารถเปิดเล่นได้ตามสเปกที่ระบุ</p>
-          <p>• เมื่อการคืนเงินได้รับการอนุมัติ สิทธิ์การเข้าถึงเกมเว็บและลิงก์ดาวน์โหลดครั้งใหม่จะถูกระงับทันที</p>
+          <h2 className="text-sm font-bold text-[#FF812E]">1. สิทธิ์การใช้งานเกม</h2>
+          <p>• ผู้เล่นเข้าถึงเกมในคลังได้ตามแพลตฟอร์มที่ระบุบนหน้าเกม</p>
         </section>
 
         <section className="pf-card space-y-2 rounded-2xl p-5 text-xs leading-relaxed text-[#D4DBE8]">

@@ -38,7 +38,7 @@ export async function POST(_request: Request, context: {params: Promise<{id:stri
     if (claimed || await db.prepare("SELECT id FROM entitlements WHERE user_id=? AND game_id=? AND status='active'").get(user.id,gameId)) {
       return Response.json({claimed:true});
     }
-    return Response.json({error:"เกมนี้ยังไม่เปิดให้รับฟรี หรือยังไม่มีเกมเต็มที่ผ่านการตรวจ"}, {status:409});
+    return Response.json({error:"เกมนี้ยังไม่เปิดให้เพิ่มเข้าคลัง หรือยังไม่มีเกมเต็มที่ผ่านการตรวจ"}, {status:409});
   } catch {
     if (await db.prepare("SELECT id FROM entitlements WHERE user_id=? AND game_id=? AND status='active'").get(user.id,gameId)) {
       return Response.json({claimed:true});

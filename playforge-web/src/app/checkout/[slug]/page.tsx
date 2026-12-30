@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { APP_CONFIG } from "@/lib/config";
+import { notFound, redirect } from "next/navigation";
 import { CheckoutClient } from "@/components/CheckoutClient";
 import { getCurrentAuth } from "@/lib/auth";
 import { getActiveEntitlement, getPublishedGameBySlug } from "@/lib/queries";
@@ -13,6 +14,7 @@ export default async function CheckoutPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  if (APP_CONFIG.freeOnlyMode) redirect(`/games/${encodeURIComponent(slug)}`);
   const game = await getPublishedGameBySlug(slug);
   if (!game) {
     notFound();

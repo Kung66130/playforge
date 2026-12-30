@@ -9,7 +9,6 @@ export async function POST(request: Request) {
       email?: string;
       password?: string;
       displayName?: string;
-      isMock?: boolean;
     };
 
     const email = (body.email ?? "").trim().toLowerCase();
@@ -38,7 +37,7 @@ export async function POST(request: Request) {
     const userId = newId();
     const now = nowIso();
     // Always register as 'player'; role escalation from client input is forbidden.
-    const isMock = body.isMock === true ? 1 : 0;
+    const isMock = 0;
 
     await db.prepare(
       `INSERT INTO profiles (id, email, password_hash, display_name, role, is_mock, created_at, updated_at)
@@ -51,7 +50,7 @@ export async function POST(request: Request) {
       action: "auth.register",
       targetType: "profile",
       targetId: userId,
-      reason: isMock ? "สมัครสมาชิก (บัญชีจำลอง)" : "สมัครสมาชิกใหม่ (บัญชีทดสอบจริง)",
+      reason: "สมัครสมาชิกใหม่",
     });
 
     const session = await createSession(userId);

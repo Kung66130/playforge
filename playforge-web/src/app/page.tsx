@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { PlayIcon, WebIcon, WindowsIcon } from "@/components/BrandLogo";
 import { GameCard } from "@/components/GameCard";
-import { formatBaht } from "@/lib/money";
 import { listAllCategories, listPublishedGames } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
@@ -45,10 +44,6 @@ export default async function HomePage() {
                   {featured.description}
                 </p>
 
-                <div className="mt-4 rounded-xl border border-[#2E3442] bg-[#161920] p-3 text-xs text-[#D4DBE8]">
-                  <span className="font-bold text-[#FF812E]">สิทธิ์ที่ได้รับต่อ 1 การซื้อ: </span>
-                  {featured.platformCoverageNote}
-                </div>
 
                 <div className="mt-4 flex flex-wrap gap-2 text-xs">
                   {featured.platforms.hasWindows && (
@@ -67,12 +62,6 @@ export default async function HomePage() {
               </div>
 
               <div className="mt-6 flex flex-col gap-3 border-t border-[#2E3442] pt-5">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-xs text-[#A6B0C3]">ราคาจำหน่าย (บาท)</span>
-                  <span className="text-2xl font-extrabold text-[#F5F6F8]">
-                    {formatBaht(featured.priceSatang)}
-                  </span>
-                </div>
                 <div className="flex flex-wrap gap-2.5">
                   {featured.activeBuilds.webDemo && (
                     <Link
@@ -109,7 +98,7 @@ export default async function HomePage() {
             href="/games?demo=1"
             className="rounded-lg border border-[#FF812E]/50 bg-[#2A1D12] px-3.5 py-2 text-xs font-bold text-[#FFB27A] hover:bg-[#FF812E] hover:text-[#111318]"
           >
-            มีเดโมเล่นฟรีทันที
+            ทดลองเล่น
           </Link>
           <Link
             href="/games?platform=web"
@@ -122,12 +111,6 @@ export default async function HomePage() {
             className="rounded-lg border border-[#2E3442] bg-[#20242C] px-3.5 py-2 text-xs font-semibold text-[#F5F6F8] hover:border-[#FF812E]"
           >
             ดาวน์โหลดลง Windows
-          </Link>
-          <Link
-            href="/games?maxPrice=150"
-            className="rounded-lg border border-[#2E3442] bg-[#20242C] px-3.5 py-2 text-xs font-semibold text-[#F5F6F8] hover:border-[#FF812E]"
-          >
-            ราคาไม่เกิน ฿150
           </Link>
           {categories.map((cat) => (
             <Link
@@ -147,7 +130,6 @@ export default async function HomePage() {
           <div>
             <h2 className="text-xl font-extrabold text-[#F5F6F8]">เกมออกใหม่ (ข้อมูลตัวอย่างภาษาไทย)</h2>
             <p className="mt-1 text-xs text-[#A6B0C3]">
-              ทุกเกมด้านล่างเป็นข้อมูลจำลองสำหรับทดสอบ Phase 1 รองรับทั้งทดลองเล่นเดโมและซื้อจำลอง
             </p>
           </div>
           <Link
@@ -181,14 +163,12 @@ export default async function HomePage() {
           <h3 className="text-sm font-bold text-[#FF812E]">2. ลองเดโมเว็บได้ทันทีแบบแยก Sandbox</h3>
           <p className="mt-2 text-xs leading-relaxed text-[#A6B0C3]">
             เกมเว็บรันในพื้นที่ Sandbox แยก Origin ออกจากร้านค้า ป้องกันไม่ให้โค้ดเกมเข้าถึงคุกกี้บัญชีผู้ใช้
-            ลองเล่นก่อนซื้อได้มั่นใจ
           </p>
         </div>
         <div className="pf-card rounded-xl p-5">
           <h3 className="text-sm font-bold text-[#FF812E]">3. เปิดกว้างสำหรับนักพัฒนาไทย</h3>
           <p className="mt-2 text-xs leading-relaxed text-[#A6B0C3]">
             รองรับทั้งสตูดิโออิสระและเกมที่ใช้เครื่องมือ AI โดยเปิดเผยข้อมูลสิทธิ์อย่างโปร่งใส
-            พร้อมระบบรายงานยอดขายและรอบจ่ายที่ตรวจสอบย้อนกลับได้ถึงทุกรายการ
           </p>
         </div>
       </section>

@@ -503,15 +503,6 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
                   />
                 </div>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#A6B0C3]">หมายเหตุช่องทางรับเงิน (ยังไม่บังคับ — ปัจจุบันเปิดเฉพาะเกมฟรี)</label>
-                <input
-                  value={payoutNote}
-                  onChange={(e) => setPayoutNote(e.target.value)}
-                  placeholder="ขณะนี้ Playforge เปิดให้เผยแพร่เฉพาะเกมฟรี ยังไม่มีการคิดเงินหรือเก็บข้อมูลบัญชี/KYC"
-                  className="w-full rounded-xl border border-[#2E3442] bg-[#111318] px-3.5 py-2.5 text-[#F5F6F8]"
-                />
-              </div>
               <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#2E3442] bg-[#111318]/70 p-3.5 text-xs text-[#D4DBE8]">
                 <input
                   type="checkbox"
@@ -588,11 +579,7 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
                     ห้ามเผยแพร่เกมที่มีเนื้อหาผิดกฎหมาย การพนันผิดกฎหมาย การฉ้อโกง เนื้อหาลามกอนาจารที่ผิดกฎหมาย การละเมิดเด็กและเยาวชน หรือการยุยงให้เกิดความรุนแรง ผู้พัฒนาต้องระบุคำเตือนเนื้อหาและช่วงอายุให้ตรงตามความเป็นจริง
                   </p>
                   <p>
-                    <strong className="text-[#F5F6F8]">5. โหมดเกมฟรีในปัจจุบันและเงื่อนไขในอนาคต:</strong>{" "}
-                    ขณะนี้ Playforge เปิดให้บริการในโหมดเกมฟรี (Free-Only Mode) ยังไม่มีการเรียกเก็บเงินจากผู้เล่นหรือการโอนรายได้/ยืนยันตัวตน KYC หากในอนาคตแพลตฟอร์มเปิดระบบจำหน่ายเกมแบบมีค่าใช้จ่าย ผู้พัฒนาจะต้องยอมรับข้อตกลงทางการเงินและผ่านการยืนยันตัวตนเพิ่มเติมก่อนเปิดขาย
-                  </p>
-                  <p>
-                    <strong className="text-[#F5F6F8]">6. การคุ้มครองข้อมูลส่วนบุคคล (PDPA):</strong>{" "}
+                    <strong className="text-[#F5F6F8]">5. การคุ้มครองข้อมูลส่วนบุคคล (PDPA):</strong>{" "}
                     หากเกมมีการเก็บข้อมูลผู้เล่นหรือเชื่อมต่อเซิร์ฟเวอร์ภายนอก ผู้พัฒนาต้องปฏิบัติตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) และห้ามนำข้อมูลผู้เล่นไปจำหน่ายหรือใช้ผิดวัตถุประสงค์
                   </p>
                   <p>
@@ -703,7 +690,8 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
                 required
                 minLength={2}
                 value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
+                onInvalid={(e) => e.currentTarget.setCustomValidity("กรุณากรอกชื่อเกมอย่างน้อย 2 ตัวอักษร")}
+                onChange={(e) => { e.currentTarget.setCustomValidity(""); setNewTitle(e.target.value); }}
                 placeholder="เช่น ดาบเพลิงแห่งสยาม"
                 className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-sm text-[#F5F6F8]"
               />
@@ -723,7 +711,8 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
                 minLength={10}
                 rows={3}
                 value={newDesc}
-                onChange={(e) => setNewDesc(e.target.value)}
+                onInvalid={(e) => e.currentTarget.setCustomValidity("กรุณากรอกรายละเอียดเกมอย่างน้อย 10 ตัวอักษร")}
+                onChange={(e) => { e.currentTarget.setCustomValidity(""); setNewDesc(e.target.value); }}
                 className="w-full rounded-lg border border-[#2E3442] bg-[#111318] p-2.5 text-sm text-[#F5F6F8]"
               />
             </div>

@@ -23,7 +23,6 @@ function AuthPageInner() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [isMockAccount, setIsMockAccount] = useState(false);
 
   // Recovery states
   const [recoveryCode, setRecoveryCode] = useState("");
@@ -65,7 +64,7 @@ function AuthPageInner() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, password, displayName, isMock: isMockAccount }),
+        body: JSON.stringify({ email, password, displayName }),
       });
       const data = await res.json();
       setBusy(false);
@@ -220,19 +219,6 @@ function AuthPageInner() {
             </div>
           )}
 
-          {mode === "register" && (
-            <label className="flex items-start gap-2.5 rounded-xl border border-[#2E3442] bg-[#161920] p-3 text-xs text-[#D4DBE8]">
-              <input
-                type="checkbox"
-                checked={isMockAccount}
-                onChange={(e) => setIsMockAccount(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-[#FF812E]"
-              />
-              <span>
-                ระบุว่าเป็นบัญชีจำลอง (ถ้าไม่ติ๊ก จะถูกนับเป็น <strong>ผู้ทดสอบจริง Closed Beta</strong> แยกจากบัญชีจำลองในรายงานสัปดาห์ที่ 8)
-              </span>
-            </label>
-          )}
 
           {mode === "recover" && (
             <div className="space-y-3 rounded-xl border border-[#2E3442] bg-[#161920] p-4">

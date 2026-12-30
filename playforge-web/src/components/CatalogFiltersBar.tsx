@@ -171,7 +171,7 @@ export function CatalogFiltersBar({ categories, initial }: Props) {
             }}
             className="h-4 w-4 accent-[#FF812E]"
           />
-          แสดงเฉพาะเกมที่มีเดโมทดลองเล่นฟรี
+          แสดงเฉพาะเกมที่มีเดโมให้ทดลองเล่น
         </label>
 
         <div className="flex items-center gap-2">

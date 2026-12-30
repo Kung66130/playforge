@@ -168,8 +168,7 @@ export function GameDetailActions({
           <p className="text-sm leading-relaxed text-[#D4DBE8]">{game.tagline}</p>
 
           <div className="rounded-xl border border-[#2E3442] bg-[#161920] p-3.5 text-xs leading-relaxed text-[#D4DBE8]">
-            <div className="font-bold text-[#FF812E]">แพลตฟอร์มที่ครอบคลุมในราคาเดียว</div>
-            <p className="mt-1">{game.platformCoverageNote}</p>
+            <div className="font-bold text-[#FF812E]">แพลตฟอร์มที่รองรับ</div>
             <div className="mt-2.5 flex flex-wrap gap-2">
               {game.activeBuilds.windowsFull && (
                 <span className="inline-flex items-center gap-1 rounded bg-[#20242C] px-2 py-1 text-[11px]">
@@ -186,7 +185,7 @@ export function GameDetailActions({
               {game.activeBuilds.webDemo && (
                 <span className="inline-flex items-center gap-1 rounded bg-[#2A1D12] px-2 py-1 text-[11px] text-[#FFB27A]">
                   <PlayIcon className="h-2.5 w-2.5 text-[#FF812E]" />
-                  Web Demo ฟรี
+                  เดโมบนเว็บ
                 </span>
               )}
             </div>
@@ -195,7 +194,7 @@ export function GameDetailActions({
 
         {/* Distinct Demo CTA vs Buy / Owned CTA */}
         <div className="mt-6 space-y-3 border-t border-[#2E3442] pt-5">
-          <div className="flex items-baseline justify-between">
+          {!free && <div className="flex items-baseline justify-between">
             <span className="text-xs text-[#A6B0C3]">
               {game.discountPct > 0 ? `ราคาโปรโมชัน (${game.promoCode})` : "ราคาจำหน่าย"}
             </span>
@@ -214,7 +213,7 @@ export function GameDetailActions({
                 {free ? "ฟรี" : formatBaht(game.priceSatang)}
               </span>
             </div>
-          </div>
+          </div>}
 
           <div className="flex justify-end">
             <WishlistButton gameId={game.id} isAuthenticated={isAuthenticated} />
@@ -258,14 +257,9 @@ export function GameDetailActions({
             <div className="space-y-2.5">
               {free ? (
                 <>
-                  {game.activeBuilds.webFull && (
-                    <button type="button" className="pf-btn-primary w-full rounded-xl px-4 py-3" disabled={claiming} onClick={() => claim(true)}>
-                      เล่นฟรี
-                    </button>
-                  )}
                   <button type="button" className="pf-btn-primary w-full rounded-xl px-4 py-3"
                     disabled={claiming || !(game.activeBuilds.webFull || game.activeBuilds.windowsFull)} onClick={() => claim(false)}>
-                    เพิ่มเข้าคลังฟรี
+                    เพิ่มเข้าคลัง
                   </button>
                 </>
               ) : <>
@@ -301,7 +295,7 @@ export function GameDetailActions({
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#3E475B] bg-[#161920] px-4 py-3 text-sm font-bold text-[#F5F6F8] hover:border-[#FF812E] hover:text-[#FF812E]"
                 >
                   <PlayIcon className="h-4 w-4 text-[#FF812E]" />
-                  ทดลองเล่นเดโมฟรีบนเว็บ (ไม่ต้องซื้อ)
+                  ทดลองเล่น
                 </Link>
               )}
             </div>
