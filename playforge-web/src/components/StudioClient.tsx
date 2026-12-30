@@ -102,7 +102,8 @@ export function StudioClient() {
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [payoutNote, setPayoutNote] = useState("");
-  const [rightsStmt, setRightsStmt] = useState("ยืนยันว่าเป็นเจ้าของสิทธิ์หรือมีใบอนุญาตเผยแพร่เชิงพาณิชย์ถูกต้อง");
+  const [rightsStmt, setRightsStmt] = useState("ยืนยันว่าเป็นเจ้าของสิทธิ์หรือมีใบอนุญาตเผยแพร่ถูกต้อง");
+  const [termsModalOpen, setTermsModalOpen] = useState(false);
 
   // New Draft Game Form
   const [newTitle, setNewTitle] = useState("");
@@ -443,7 +444,7 @@ export function StudioClient() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#A6B0C3]">คำรับรองสิทธิ์การเผยแพร่เชิงพาณิชย์ *</label>
+                <label className="mb-1 block text-xs font-semibold text-[#A6B0C3]">คำรับรองสิทธิ์การเผยแพร่ *</label>
                 <textarea
                   required
                   rows={2}
@@ -452,10 +453,85 @@ export function StudioClient() {
                   className="w-full rounded-xl border border-[#2E3442] bg-[#111318] p-3 text-[#F5F6F8]"
                 />
               </div>
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#2E3442] bg-[#111318]/70 p-3 text-xs text-[#D4DBE8]">
+                <input
+                  type="checkbox"
+                  required
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#FF812E]"
+                />
+                <span>
+                  ข้าพเจ้าได้อ่านและยอมรับ{" "}
+                  <button
+                    type="button"
+                    onClick={() => setTermsModalOpen(true)}
+                    className="font-semibold text-[#FF812E] underline hover:text-[#FFA463]"
+                  >
+                    ข้อตกลงผู้พัฒนาและนโยบายลิขสิทธิ์ Playforge
+                  </button>{" "}
+                  และยืนยันว่าเกมที่นำมาเผยแพร่เป็นผลงานที่มีสิทธิ์ถูกต้อง ไม่ละเมิดลิขสิทธิ์ของผู้อื่น
+                </span>
+              </label>
               <button type="submit" className="pf-btn-primary w-full rounded-xl px-5 py-3 text-sm">
                 ส่งคำขอเปิดร้านผู้พัฒนา
               </button>
             </form>
+          )}
+
+          {termsModalOpen && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="seller-terms-title"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+              onClick={() => setTermsModalOpen(false)}
+            >
+              <div
+                className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#2E3442] bg-[#181C24] p-6 text-sm text-[#D4DBE8] shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-4 border-b border-[#2E3442] pb-3">
+                  <h3 id="seller-terms-title" className="text-lg font-bold text-[#F5F6F8]">
+                    ข้อตกลงผู้พัฒนาและนโยบายลิขสิทธิ์ Playforge
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setTermsModalOpen(false)}
+                    className="rounded-lg border border-[#2E3442] px-2.5 py-1 text-xs text-[#A6B0C3] hover:border-[#FF812E] hover:text-[#F5F6F8]"
+                  >
+                    ปิด
+                  </button>
+                </div>
+
+                <div className="mt-4 space-y-3 text-xs leading-relaxed">
+                  <p>
+                    <strong className="text-[#F5F6F8]">1. ลิขสิทธิ์และสิทธิ์การเผยแพร่:</strong>{" "}
+                    ผู้พัฒนาต้องเป็นเจ้าของลิขสิทธิ์ หรือได้รับอนุญาตเป็นลายลักษณ์อักษรอย่างถูกต้องสำหรับโค้ด ภาพ เสียง เพลง และทรัพย์สินทั้งหมดในเกม ห้ามนำเกมของผู้อื่นมาแอบอ้างหรือเผยแพร่ซ้ำโดยไม่ได้รับอนุญาต
+                  </p>
+                  <p>
+                    <strong className="text-[#F5F6F8]">2. ความปลอดภัยของไฟล์เกม:</strong>{" "}
+                    ห้ามแนบมัลแวร์ ไวรัส โทรจัน โปรแกรมขุดเหรียญ หรือสคริปต์ดักเก็บข้อมูลผู้ใช้โดยไม่แจ้งให้ทราบ ทุกบิลด์จะต้องผ่านการกักกัน (Quarantine), สแกนไวรัส และการอนุมัติจากผู้ดูแลระบบก่อนเผยแพร่
+                  </p>
+                  <p>
+                    <strong className="text-[#F5F6F8]">3. โหมดเกมฟรีในปัจจุบัน:</strong>{" "}
+                    ขณะนี้ Playforge เปิดให้เผยแพร่เฉพาะเกมฟรี ยังไม่มีการเก็บเงินจากผู้เล่นหรือการโอนรายได้/KYC จนกว่าจะประกาศเปิดระบบชำระเงินในอนาคต
+                  </p>
+                  <p>
+                    <strong className="text-[#F5F6F8]">4. การระงับหรือถอดเกม:</strong>{" "}
+                    หากมีการร้องเรียนเรื่องลิขสิทธิ์หรือพบไฟล์ที่เป็นอันตราย Playforge ขอสงวนสิทธิ์ในการระงับการเผยแพร่เกมหรือบัญชีผู้พัฒนาทันที
+                  </p>
+                </div>
+
+                <div className="mt-6 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setTermsModalOpen(false)}
+                    className="pf-btn-primary rounded-xl px-5 py-2 text-xs font-semibold"
+                  >
+                    รับทราบและปิดหน้าต่าง
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
 
           {msg && (
