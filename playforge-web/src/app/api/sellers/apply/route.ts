@@ -53,11 +53,14 @@ export async function POST(request: Request) {
       if (existing.status === "approved") {
         return NextResponse.json({ error: "บัญชีของคุณได้รับอนุมัติเป็นผู้ขายแล้ว" }, { status: 409 });
       }
-      // Allow re-submitting rejected application back into pending queue ONLY
+      if (existing.status === "suspended") {
+        return NextResponse.json({ error: "บัญชีผู้ขายนี้ถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแลระบบ" }, { status: 403 });
+      }
+      // Auto-approve studio creation; moderation is enforced on game/build uploads
       await db.prepare(
         `UPDATE sellers
          SET studio_name = ?, bio = ?, contact_email = ?, contact_phone = ?,
-             payout_account_note = ?, rights_statement = ?, status = 'pending',
+             payout_account_note = ?, rights_statement = ?, status = 'approved',
              review_note = NULL, updated_at = ?
          WHERE id = ?`
       ).run(
@@ -71,6 +74,12 @@ export async function POST(request: Request) {
         existing.id
       );
 
+      if (guard.auth.user.role === "player") {
+        await db
+          .prepare(`UPDATE profiles SET role = 'seller', updated_at = ? WHERE id = ?`)
+          .run(now, guard.auth.user.id);
+      }
+
       const updated = await db.prepare(`SELECT * FROM sellers WHERE id = ?`).get(existing.id);
       return NextResponse.json({ seller: updated });
     }
@@ -78,12 +87,12 @@ export async function POST(request: Request) {
     const sellerId = newId();
     const slug = `${slugify(studioName)}-${sellerId.slice(0, 6)}`;
 
-    // Security invariant: NEVER allow self-approval; status is hardcoded to 'pending'.
+    // Auto-approve studio creation so developers can start building; moderation happens on game & build uploads.
     await db.prepare(
       `INSERT INTO sellers (
         id, user_id, studio_name, slug, bio, contact_email, contact_phone,
         payout_account_note, rights_statement, kyc_status, status, is_mock, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'pending', ?, ?, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'approved', ?, ?, ?)`
     ).run(
       sellerId,
       guard.auth.user.id,
@@ -99,13 +108,19 @@ export async function POST(request: Request) {
       now
     );
 
+    if (guard.auth.user.role === "player") {
+      await db
+        .prepare(`UPDATE profiles SET role = 'seller', updated_at = ? WHERE id = ?`)
+        .run(now, guard.auth.user.id);
+    }
+
     await writeAuditLog(db, {
       actorId: guard.auth.user.id,
       actorRole: guard.auth.user.role,
-      action: "seller.applied",
+      action: "seller.auto_approved",
       targetType: "seller",
       targetId: sellerId,
-      reason: `ส่งคำขอเปิดร้านผู้พัฒนา: ${studioName}`,
+      reason: `เปิดร้านผู้พัฒนาอัตโนมัติ: ${studioName}`,
     });
 
     const seller = await db.prepare(`SELECT * FROM sellers WHERE id = ?`).get(sellerId);
