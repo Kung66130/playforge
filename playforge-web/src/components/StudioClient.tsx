@@ -164,7 +164,7 @@ export function StudioClient() {
     }
   }
   const [newCoverage, setNewCoverage] = useState("รองรับทั้ง Windows และเกมเว็บ");
-  const [newAiDisc, setNewAiDisc] = useState("ไม่ได้ใช้ AI ในชิ้นงานหลัก");
+  const [newUsedAi, setNewUsedAi] = useState(false);
 
   // Upload Build Form
   const [selectedGameId, setSelectedGameId] = useState("");
@@ -283,7 +283,9 @@ export function StudioClient() {
         priceBaht: Number(newPrice),
         coverImageUrl: newCover,
         platformCoverageNote: newCoverage,
-        aiDisclosure: newAiDisc,
+        aiDisclosure: newUsedAi
+          ? "มีการใช้ AI ในการสร้างชิ้นงานบางส่วนของเกม"
+          : "ไม่ได้ใช้ AI ในชิ้นงานหลัก",
       }),
     });
     const data = await res.json();
@@ -783,14 +785,15 @@ export function StudioClient() {
                 <option value="รองรับเกมเว็บ (เล่นบนเบราว์เซอร์)">รองรับเกมเว็บ (เล่นบนเบราว์เซอร์)</option>
               </select>
             </div>
-            <div>
-              <label className="mb-1 block text-[#A6B0C3]">การเปิดเผยการใช้ AI (AI Disclosure)</label>
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2.5 text-xs text-[#D4DBE8]">
               <input
-                value={newAiDisc}
-                onChange={(e) => setNewAiDisc(e.target.value)}
-                className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-[#F5F6F8]"
+                type="checkbox"
+                checked={newUsedAi}
+                onChange={(e) => setNewUsedAi(e.target.checked)}
+                className="h-4 w-4 shrink-0 accent-[#FF812E]"
               />
-            </div>
+              <span>เกมนี้มีการใช้ AI ในการสร้างชิ้นงานบางส่วน (เช่น ภาพ เสียง หรือเนื้อเรื่อง)</span>
+            </label>
             <button
               type="submit"
               disabled={!newTitle.trim() || !newCover}
