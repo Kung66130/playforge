@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GameDetailActions } from "@/components/GameDetailActions";
+import { GameReviewsSection } from "@/components/GameReviewsSection";
 import { getCurrentAuth } from "@/lib/auth";
 import { getActiveEntitlement, getPublishedGameBySlug } from "@/lib/queries";
 
@@ -40,7 +41,7 @@ export default async function GameDetailPage({
         </div>
       )}
 
-      <GameDetailActions game={game} owned={owned} />
+      <GameDetailActions game={game} owned={owned} isAuthenticated={Boolean(auth)} />
 
       {/* Detailed Metadata Grid */}
       <div className="grid gap-6 lg:grid-cols-12">
@@ -161,6 +162,8 @@ export default async function GameDetailPage({
           </section>
         </div>
       </div>
+
+      <GameReviewsSection gameId={game.id} />
     </div>
   );
 }

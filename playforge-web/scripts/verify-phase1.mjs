@@ -519,11 +519,66 @@ async function run() {
     assert.equal(editPub.data.game.status, "pending_review");
   });
 
+  // 14. Verified-Buyer Reviews, Multi-Game Cart Checkout & Wishlist Discount Notifications
+  await test("Roadmap #3: Verified-buyer reviews, multi-game cart webhook settlement, and wishlist promo alerts", async () => {
+    const player1 = new CookieClient();
+    await player1.login("player1@playforge.local", "Player1234!");
+    const player2 = new CookieClient();
+    await player2.login("player2@playforge.local", "Player1234!");
+
+    // Non-owner player2 CANNOT review game-00001 (403)
+    const unverifiedRev = await player2.req("/api/games/game-00001/reviews", {
+      method: "POST",
+      json: { rating: 5, recommended: true, comment: "ยังไม่ได้ซื้อแต่ลองส่งรีวิว" },
+    });
+    assert.equal(unverifiedRev.status, 403);
+
+    // Owner player1 CAN review game-00001 (201)
+    const verifiedRev = await player1.req("/api/games/game-00001/reviews", {
+      method: "POST",
+      json: { rating: 5, recommended: true, comment: "เกมสนุกมาก ลื่นทั้ง Windows และเว็บ!" },
+    });
+    assert.equal(verifiedRev.status, 201);
+
+    // Wishlist discount notification alert for game-00002 (has DEMOFEST20 -20%)
+    await player1.req("/api/wishlist", { method: "POST", json: { gameId: "game-00002" } });
+    const notif = await player1.req("/api/notifications");
+    assert.equal(notif.status, 200);
+    assert.ok(
+      notif.data.notifications.some((n) => n.type === "wishlist_discount"),
+      "Expected wishlist discount notification for discounted game-00002"
+    );
+
+    // Multi-game Cart: player1 adds game-00004 (฿499) + game-00005 (฿129) -> checkout -> webhook -> BOTH unlocked!
+    const add4 = await player1.req("/api/cart", { method: "POST", json: { gameId: "game-00004" } });
+    const add5 = await player1.req("/api/cart", { method: "POST", json: { gameId: "game-00005" } });
+    assert.equal(add4.status, 201);
+    assert.equal(add5.status, 201);
+
+    const cartOrder = await player1.req("/api/cart/checkout", {
+      method: "POST",
+      json: { paymentMethod: "promptpay", idempotencyKey: `cart_test_${Date.now()}` },
+    });
+    assert.equal(cartOrder.status, 201);
+    assert.equal(cartOrder.data.itemCount, 2);
+    assert.equal(cartOrder.data.order.total_satang, 49900 + 12900);
+
+    const settle = await player1.req("/api/payments/mock-simulate", {
+      method: "POST",
+      json: { orderId: cartOrder.data.order.id, scenario: "succeeded" },
+    });
+    assert.equal(settle.status, 200);
+
+    const libAfter = await player1.req("/api/library");
+    assert.ok(libAfter.data.items.some((i) => i.game_id === "game-00004"));
+    assert.ok(libAfter.data.items.some((i) => i.game_id === "game-00005"));
+  });
+
   // Unused crypto reference check to ensure webhook signing helper matches
   assert.ok(typeof crypto.createHmac === "function");
   assert.ok(WEBHOOK_SECRET.length > 0);
 
-  console.log(`\nSummary: ${passed}/13 automated verification groups passed.\n`);
+  console.log(`\nSummary: ${passed}/14 automated verification groups passed.\n`);
 }
 
 run().catch((err) => {

@@ -46,6 +46,7 @@ export function SiteHeader({
     { href: "/games", label: "ค้นหาเกม" },
     { href: "/fest", label: "กิจกรรมเดโม" },
     { href: "/wishlist", label: "รายการโปรด" },
+    { href: "/cart", label: "ตะกร้า" },
     { href: "/library", label: "คลังเกม" },
     { href: "/studio", label: hasSellerProfile ? "สตูดิโอ" : "สมัครผู้ขาย" },
   ];

@@ -318,6 +318,26 @@ CREATE TABLE IF NOT EXISTS disputes (
   updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS game_reviews (
+  id TEXT PRIMARY KEY,
+  game_id TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
+  recommended INTEGER NOT NULL DEFAULT 1,
+  comment TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (game_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS cart_items (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  game_id TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  UNIQUE (user_id, game_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_games_status ON games(status, published_at);
 CREATE INDEX IF NOT EXISTS idx_builds_game ON builds(game_id, platform, build_type);
 CREATE INDEX IF NOT EXISTS idx_orders_buyer ON orders(buyer_id, created_at);

@@ -21,6 +21,7 @@ export function GameDetailActions({
   );
   const [downloading, setDownloading] = useState(false);
   const [downloadMsg, setDownloadMsg] = useState<string | null>(null);
+  const [cartMsg, setCartMsg] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportCategory, setReportCategory] = useState("content_report");
   const [reportMsg, setReportMsg] = useState("");
@@ -237,6 +238,25 @@ export function GameDetailActions({
               >
                 ซื้อเกม {formatBaht(game.priceSatang)} (โหมดจำลอง)
               </Link>
+              <button
+                type="button"
+                onClick={async () => {
+                  setCartMsg(null);
+                  const r = await fetch("/api/cart", {
+                    method: "POST",
+                    headers: { "content-type": "application/json" },
+                    body: JSON.stringify({ gameId: game.id }),
+                  });
+                  const d = await r.json();
+                  setCartMsg(
+                    r.ok ? "เพิ่มลงตะกร้าแล้ว — ไปที่เมนู ตะกร้า เพื่อชำระหลายเกมพร้อมกัน" : d.error || "กรุณาเข้าสู่ระบบก่อนเพิ่มลงตะกร้า"
+                  );
+                }}
+                className="flex w-full items-center justify-center rounded-xl border border-[#384052] bg-[#161920] px-4 py-2.5 text-xs font-bold text-[#F5F6F8] hover:border-[#FF812E] hover:text-[#FF812E]"
+              >
+                + เพิ่มลงตะกร้า (ซื้อหลายเกมพร้อมกัน)
+              </button>
+              {cartMsg && <p className="text-center text-xs text-[#FDBA74]">{cartMsg}</p>}
               {game.activeBuilds.webDemo && (
                 <Link
                   href={`/play/${game.activeBuilds.webDemo.id}`}

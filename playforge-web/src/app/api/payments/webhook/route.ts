@@ -86,11 +86,8 @@ export async function POST(request: Request) {
 
   const order = db
     .prepare(
-      `SELECT o.*, oi.game_id, oi.unit_price_satang, oi.platform_fee_satang, oi.seller_net_satang,
-              g.seller_id, p.id as payment_id, p.provider_fee_satang
+      `SELECT o.*, p.id as payment_id, p.provider_fee_satang
        FROM orders o
-       JOIN order_items oi ON oi.order_id = o.id
-       JOIN games g ON g.id = oi.game_id
        LEFT JOIN payments p ON p.order_id = o.id
        WHERE o.id = ?`
     )
@@ -103,11 +100,6 @@ export async function POST(request: Request) {
         total_satang: number;
         currency: string;
         is_mock: number;
-        game_id: string;
-        unit_price_satang: number;
-        platform_fee_satang: number;
-        seller_net_satang: number;
-        seller_id: string;
         payment_id: string | null;
         provider_fee_satang: number;
       }
@@ -116,6 +108,21 @@ export async function POST(request: Request) {
   if (!order) {
     return NextResponse.json({ error: "ไม่พบคำสั่งซื้อตามเลขที่ระบุ" }, { status: 404 });
   }
+
+  const orderItems = db
+    .prepare(
+      `SELECT oi.game_id, oi.unit_price_satang, oi.platform_fee_satang, oi.seller_net_satang, g.seller_id
+       FROM order_items oi
+       JOIN games g ON g.id = oi.game_id
+       WHERE oi.order_id = ?`
+    )
+    .all(order.id) as {
+    game_id: string;
+    unit_price_satang: number;
+    platform_fee_satang: number;
+    seller_net_satang: number;
+    seller_id: string;
+  }[];
 
   // Verify currency & amount on payment.succeeded
   if (
@@ -161,28 +168,31 @@ export async function POST(request: Request) {
         ).run(rawBody, now, order.payment_id);
       }
 
-      // Single entitlement per paid order (enforced by UNIQUE(user_id, game_id, order_id))
-      db.prepare(
+      // Grant 1 entitlement + satang ledger entries for EVERY game in this order (supports multi-game cart!)
+      const insEnt = db.prepare(
         `INSERT OR IGNORE INTO entitlements (id, user_id, game_id, order_id, status, granted_at)
          VALUES (?, ?, ?, ?, 'active', ?)`
-      ).run(newId(), order.buyer_id, order.game_id, order.id, now);
-
-      // Immutable satang ledger entries in the exact same transaction
+      );
       const insertLedger = db.prepare(
         `INSERT INTO ledger_entries (id, order_id, refund_id, payout_id, seller_id, entry_type, amount_satang, currency, reference_entry_id, note, is_mock, created_at)
          VALUES (?, ?, NULL, NULL, ?, ?, ?, 'THB', NULL, ?, ?, ?)`
       );
-      insertLedger.run(newId(), order.id, order.seller_id, "sale_gross", order.total_satang, `ยอดขาย ${order.order_no}`, order.is_mock, now);
-      insertLedger.run(newId(), order.id, order.seller_id, "platform_commission", order.platform_fee_satang, `ค่าบริการแพลตฟอร์ม ${order.order_no}`, order.is_mock, now);
-      insertLedger.run(newId(), order.id, order.seller_id, "seller_earning", order.seller_net_satang, `ส่วนแบ่งผู้ขาย ${order.order_no}`, order.is_mock, now);
-      if (order.provider_fee_satang > 0) {
-        insertLedger.run(newId(), order.id, order.seller_id, "payment_fee", -order.provider_fee_satang, `ต้นทุนรับชำระ ${order.order_no}`, order.is_mock, now);
-      }
-
-      db.prepare(
+      const insTel = db.prepare(
         `INSERT INTO telemetry_events (id, event_type, user_id, game_id, is_mock, metadata_json, created_at)
          VALUES (?, 'purchase_complete', ?, ?, ?, '{}', ?)`
-      ).run(newId(), order.buyer_id, order.game_id, order.is_mock, now);
+      );
+
+      for (let i = 0; i < orderItems.length; i++) {
+        const item = orderItems[i];
+        insEnt.run(newId(), order.buyer_id, item.game_id, order.id, now);
+        insertLedger.run(newId(), order.id, item.seller_id, "sale_gross", item.unit_price_satang, `ยอดขาย ${order.order_no}`, order.is_mock, now);
+        insertLedger.run(newId(), order.id, item.seller_id, "platform_commission", item.platform_fee_satang, `ค่าบริการแพลตฟอร์ม ${order.order_no}`, order.is_mock, now);
+        insertLedger.run(newId(), order.id, item.seller_id, "seller_earning", item.seller_net_satang, `ส่วนแบ่งผู้ขาย ${order.order_no}`, order.is_mock, now);
+        if (i === 0 && order.provider_fee_satang > 0) {
+          insertLedger.run(newId(), order.id, item.seller_id, "payment_fee", -order.provider_fee_satang, `ต้นทุนรับชำระ ${order.order_no}`, order.is_mock, now);
+        }
+        insTel.run(newId(), order.buyer_id, item.game_id, order.is_mock, now);
+      }
 
       writeAuditLog(db, {
         actorId: order.buyer_id,

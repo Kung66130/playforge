@@ -104,7 +104,12 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-12">
+    <div className="mx-auto max-w-5xl space-y-5">
+      <div>
+        <h1 className="text-2xl font-extrabold text-[#F5F6F8]">เข้าสู่ระบบ / สมัครสมาชิก Playforge</h1>
+        <p className="mt-1 text-xs text-[#A6B0C3]">จัดการบัญชีผู้เล่น สมัครเป็นผู้พัฒนา หรือสลับบัญชีจำลองเพื่อทดสอบระบบ</p>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-12">
       {/* Main Form */}
       <section className="pf-card rounded-2xl p-6 lg:col-span-7">
         <div className="mb-5 flex flex-wrap gap-2 border-b border-[#2E3442] pb-4">
@@ -295,6 +300,7 @@ export default function AuthPage() {
           ))}
         </div>
       </aside>
+      </div>
     </div>
   );
 }

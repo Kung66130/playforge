@@ -7,18 +7,29 @@ import type { PublicGameSummary } from "@/lib/types";
 
 export function WishlistClient() {
   const [games, setGames] = useState<PublicGameSummary[]>([]);
+  const [alerts, setAlerts] = useState<{ id: string; title: string; message: string; href: string }[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    fetch("/api/wishlist").then(async (res) => {
-      if (!active) return;
-      if (res.ok) {
-        const data = await res.json();
-        setGames(data.games ?? []);
+    Promise.all([fetch("/api/wishlist"), fetch("/api/notifications")]).then(
+      async ([wRes, nRes]) => {
+        if (!active) return;
+        if (wRes.ok) {
+          const data = await wRes.json();
+          setGames(data.games ?? []);
+        }
+        if (nRes.ok) {
+          const nData = await nRes.json();
+          setAlerts(
+            (nData.notifications ?? []).filter(
+              (n: { type: string }) => n.type === "wishlist_discount"
+            )
+          );
+        }
+        setLoading(false);
       }
-      setLoading(false);
-    });
+    );
     return () => {
       active = false;
     };
@@ -38,9 +49,25 @@ export function WishlistClient() {
       <div>
         <h1 className="text-2xl font-extrabold text-[#F5F6F8]">รายการโปรดของคุณ ({games.length})</h1>
         <p className="mt-1 text-xs text-[#A6B0C3]">
-          เก็บเกมที่สนใจไว้ติดตามราคาโปรโมชันและอัปเดตเดโมใหม่ (Phase 3 Growth Feature)
+          เก็บเกมที่สนใจไว้ติดตามราคาโปรโมชันและอัปเดตเดโมใหม่ พร้อมแจ้งเตือนอัตโนมัติเมื่อลดราคา
         </p>
       </div>
+
+      {alerts.length > 0 && (
+        <section className="space-y-2 rounded-2xl border border-[#FF812E]/50 bg-[#2A1D12] p-4">
+          <p className="text-xs font-extrabold text-[#FF812E]">
+            🔔 แจ้งเตือน! มีเกมในรายการโปรดของคุณกำลังลดราคา ({alerts.length} รายการ)
+          </p>
+          {alerts.map((a) => (
+            <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#F5F6F8]">
+              <span>{a.message}</span>
+              <Link href={a.href} className="font-bold text-[#FF812E] underline">
+                ไปที่หน้าเกม →
+              </Link>
+            </div>
+          ))}
+        </section>
+      )}
 
       {games.length === 0 ? (
         <div className="pf-card rounded-2xl p-10 text-center">
