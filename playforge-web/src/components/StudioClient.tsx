@@ -163,7 +163,7 @@ export function StudioClient() {
       setCoverErr("ไฟล์รูปภาพเสียหายหรือไม่ถูกต้อง กรุณาเลือกไฟล์ใหม่");
     }
   }
-  const [newCoverage, setNewCoverage] = useState("ราคาเดียวครอบคลุม Windows + เกมเว็บเต็มรูปแบบ");
+  const [newCoverage, setNewCoverage] = useState("รองรับทั้ง Windows และเกมเว็บ");
   const [newAiDisc, setNewAiDisc] = useState("ไม่ได้ใช้ AI ในชิ้นงานหลัก");
 
   // Upload Build Form
@@ -772,12 +772,16 @@ export function StudioClient() {
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-[#A6B0C3]">สิทธิ์แพลตฟอร์มต่อราคาเดียว</label>
-              <input
+              <label className="mb-1 block text-[#A6B0C3]">แพลตฟอร์มที่รองรับ</label>
+              <select
                 value={newCoverage}
                 onChange={(e) => setNewCoverage(e.target.value)}
                 className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-[#F5F6F8]"
-              />
+              >
+                <option value="รองรับทั้ง Windows และเกมเว็บ">รองรับทั้ง Windows และเกมเว็บ</option>
+                <option value="รองรับ Windows (ดาวน์โหลด)">รองรับ Windows (ดาวน์โหลด)</option>
+                <option value="รองรับเกมเว็บ (เล่นบนเบราว์เซอร์)">รองรับเกมเว็บ (เล่นบนเบราว์เซอร์)</option>
+              </select>
             </div>
             <div>
               <label className="mb-1 block text-[#A6B0C3]">การเปิดเผยการใช้ AI (AI Disclosure)</label>
