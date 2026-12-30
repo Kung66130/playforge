@@ -79,7 +79,7 @@ interface ReportData {
   }[];
 }
 
-export function StudioClient() {
+export function StudioClient({freeOnly}: {freeOnly: boolean}) {
   const [authUser, setAuthUser] = useState<{ id: string; email: string; display_name: string; role: string } | null>(null);
   const [seller, setSeller] = useState<SellerProfile | null>(null);
   const [games, setGames] = useState<StudioGame[]>([]);
@@ -108,6 +108,7 @@ export function StudioClient() {
   const [newDesc, setNewDesc] = useState("");
   const [newCategory, setNewCategory] = useState("แอ็กชัน");
   const [newPrice, setNewPrice] = useState("149");
+  const [showCreate, setShowCreate] = useState(false);
   const [newCover, setNewCover] = useState("");
   const [coverErr, setCoverErr] = useState<string | null>(null);
   const [coverFileName, setCoverFileName] = useState<string | null>(null);
@@ -195,7 +196,7 @@ export function StudioClient() {
     if (meData.seller?.status === "approved") {
       const [gRes, rRes] = await Promise.all([
         fetch("/api/studio/games"),
-        fetch(`/api/studio/report?from=${fromDate}&to=${toDate}`),
+        freeOnly ? null : fetch(`/api/studio/report?from=${fromDate}&to=${toDate}`),
       ]);
       if (gRes.ok) {
         const gData = await gRes.json();
@@ -204,12 +205,12 @@ export function StudioClient() {
           setSelectedGameId(gData.games[0].id);
         }
       }
-      if (rRes.ok) {
+      if (rRes?.ok) {
         setReport(await rRes.json());
       }
     }
     setLoading(false);
-  }, [fromDate, toDate, selectedGameId]);
+  }, [fromDate, toDate, selectedGameId, freeOnly]);
 
   useEffect(() => {
     let active = true;
@@ -224,7 +225,7 @@ export function StudioClient() {
       if (meData.seller?.status === "approved") {
         const [gRes, rRes] = await Promise.all([
           fetch("/api/studio/games"),
-          fetch(`/api/studio/report?from=${fromDate}&to=${toDate}`),
+          freeOnly ? null : fetch(`/api/studio/report?from=${fromDate}&to=${toDate}`),
         ]);
         if (!active) return;
         if (gRes.ok) {
@@ -234,7 +235,7 @@ export function StudioClient() {
             setSelectedGameId((prev) => prev || gData.games[0].id);
           }
         }
-        if (rRes.ok) {
+        if (rRes?.ok) {
           setReport(await rRes.json());
         }
       }
@@ -243,7 +244,7 @@ export function StudioClient() {
     return () => {
       active = false;
     };
-  }, [fromDate, toDate]);
+  }, [fromDate, toDate, freeOnly]);
 
   async function handleApplySeller(e: FormEvent) {
     e.preventDefault();
@@ -280,7 +281,7 @@ export function StudioClient() {
         tagline: newTagline,
         description: newDesc,
         category: newCategory,
-        priceBaht: Number(newPrice),
+        priceBaht: freeOnly ? 0 : Number(newPrice),
         coverImageUrl: newCover,
         platformCoverageNote: newCoverage,
         aiDisclosure: newUsedAi
@@ -634,7 +635,7 @@ export function StudioClient() {
             <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-bold text-emerald-300">
               ร้านผู้พัฒนาอนุมัติแล้ว
             </span>
-            <span
+            {!freeOnly && <span
               className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                 seller.kyc_status === "verified"
                   ? "bg-sky-500/20 text-sky-300"
@@ -642,7 +643,7 @@ export function StudioClient() {
               }`}
             >
               KYC: {seller.kyc_status}
-            </span>
+            </span>}
           </div>
           <h1 className="mt-1.5 text-2xl font-extrabold text-[#F5F6F8]">{seller.studio_name}</h1>
           <p className="text-xs text-[#A6B0C3]">{seller.bio}</p>
@@ -652,7 +653,7 @@ export function StudioClient() {
           {[
             { id: "games", label: `เกมของร้าน (${games.length})` },
             { id: "builds", label: "อัปโหลดบิลด์ & ย้อนรุ่น" },
-            { id: "report", label: "รายงานยอดขาย & รอบจ่าย" },
+            ...(!freeOnly ? [{ id: "report", label: "รายงานยอดขาย & รอบจ่าย" }] : []),
           ].map((t) => (
             <button
               key={t.id}
@@ -686,7 +687,7 @@ export function StudioClient() {
       {/* TAB 1: MY GAMES */}
       {tab === "games" && (
         <div className="grid gap-6 lg:grid-cols-12">
-          <form onSubmit={handleCreateGame} className="pf-card space-y-3 rounded-2xl p-5 text-xs lg:col-span-5">
+          {showCreate && <form onSubmit={handleCreateGame} className="pf-card space-y-3 rounded-2xl p-5 text-xs lg:order-last lg:col-span-5">
             <h2 className="text-base font-extrabold text-[#F5F6F8]">สร้างร่างเกมใหม่</h2>
             <p className="text-[#A6B0C3]">เกมใหม่จะถูกบันทึกเป็น &quot;ฉบับร่าง&quot; และยังไม่แสดงบนหน้าร้านจนกว่าผู้ดูแลจะอนุมัติ</p>
 
@@ -735,7 +736,7 @@ export function StudioClient() {
                   <option value="จำลองสถานการณ์">จำลองสถานการณ์</option>
                 </select>
               </div>
-              <div>
+              {!freeOnly && <div>
                 <label className="mb-1 block text-[#A6B0C3]">ราคา (บาท)</label>
                 <input
                   type="number"
@@ -745,7 +746,7 @@ export function StudioClient() {
                   onChange={(e) => setNewPrice(e.target.value)}
                   className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-[#F5F6F8]"
                 />
-              </div>
+              </div>}
             </div>
             <div>
               <label className="mb-1 block text-[#A6B0C3]">ภาพปกตัวอย่าง</label>
@@ -810,22 +811,33 @@ export function StudioClient() {
             >
               บันทึกร่างเกม
             </button>
-          </form>
+          </form>}
 
-          <div className="space-y-4 lg:col-span-7">
-            <h2 className="text-base font-extrabold text-[#F5F6F8]">รายการเกมของร้านคุณ</h2>
-            {games.map((g) => (
+          <div className={`space-y-4 ${showCreate ? "lg:col-span-7" : "lg:col-span-12"}`}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-base font-extrabold text-[#F5F6F8]">รายการเกมของร้านคุณ</h2>
+              <button type="button" aria-expanded={showCreate} onClick={() => setShowCreate(!showCreate)} className="pf-btn-primary rounded-lg px-4 py-2 text-xs">
+                {showCreate ? "ปิดฟอร์มสร้างเกม" : "สร้างเกมใหม่"}
+              </button>
+            </div>
+            {games.length === 0 && <p className="text-sm text-[#A6B0C3]">ร้านของคุณยังไม่มีเกม</p>}
+            {games.map((g) => {
+              const editable = g.status === "draft" || g.status === "revision_requested";
+              const clean = g.builds.some(b => b.scan_status === "clean" && ["pending", "approved"].includes(b.review_status));
+              const scanning = g.builds.some(b => b.scan_status === "pending" && b.review_status === "pending");
+              const labels: Record<string, string> = { draft: "ฉบับร่าง", revision_requested: "ต้องแก้ไข", pending_review: "รอตรวจ", published: "เผยแพร่แล้ว", suspended: "ระงับเผยแพร่" };
+              return (
               <div key={g.id} className="pf-card space-y-3 rounded-2xl p-5 text-xs">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-[#A6B0C3]">#{g.game_code}</span>
                       <span className="rounded bg-[#161920] px-2 py-0.5 font-bold uppercase text-[#FF812E]">
-                        {g.status}
+                        {labels[g.status] ?? g.status}
                       </span>
                     </div>
                     <h3 className="mt-1 text-base font-bold text-[#F5F6F8]">{g.title}</h3>
-                    <p className="text-[#A6B0C3]">{g.category} • {formatBaht(g.price_satang)} • บิลด์ทั้งหมด {g.builds.length} รุ่น</p>
+                    <p className="text-[#A6B0C3]">{g.category}{!freeOnly && ` • ${formatBaht(g.price_satang)}`} • ไฟล์เกม {g.builds.length} รุ่น</p>
                   </div>
 
                   <div className="flex flex-wrap gap-2">
@@ -835,13 +847,19 @@ export function StudioClient() {
                     >
                       ดูตัวอย่างหน้าเกม
                     </Link>
-                    {(g.status === "draft" || g.status === "revision_requested") && (
+                    {editable && !clean && scanning && <span className="px-3 py-1.5 text-amber-200">รอสแกนไฟล์เกม</span>}
+                    {editable && !clean && !scanning && (
+                      <button type="button" onClick={() => { setSelectedGameId(g.id); setTab("builds"); }} className="pf-btn-primary rounded-lg px-3 py-1.5">
+                        อัปโหลดไฟล์เกม
+                      </button>
+                    )}
+                    {editable && clean && (
                       <button
                         type="button"
                         onClick={() => handleSubmitGameForReview(g.id)}
                         className="pf-btn-primary rounded-lg px-3 py-1.5"
                       >
-                        ส่งตรวจเผยแพร่
+                        ส่งตรวจเพื่อเผยแพร่
                       </button>
                     )}
                   </div>
@@ -853,7 +871,8 @@ export function StudioClient() {
                   </div>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -1024,7 +1043,7 @@ export function StudioClient() {
       )}
 
       {/* TAB 3: SELLER REPORT */}
-      {tab === "report" && report && (
+      {!freeOnly && tab === "report" && report && (
         <div className="space-y-5">
           <div className="pf-card flex flex-wrap items-end gap-3 rounded-2xl p-4 text-xs">
             <div>

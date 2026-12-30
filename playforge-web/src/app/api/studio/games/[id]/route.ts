@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireApprovedSeller } from "@/lib/auth";
 import { nowIso, writeAuditLog } from "@/lib/db";
 import { bahtToSatang } from "@/lib/money";
+import { APP_CONFIG } from "@/lib/config";
 import { getDb } from "@/lib/seed";
 import type { GameRow } from "@/lib/types";
 
@@ -52,9 +53,17 @@ export async function PATCH(
           { status: 400 }
         );
       }
-      await db.prepare(
-        `UPDATE games SET status = 'pending_review', review_note = NULL, updated_at = ? WHERE id = ?`
-      ).run(now, game.id);
+      const submitted = await db.prepare(
+        `UPDATE games SET status = 'pending_review', review_note = NULL, updated_at = ?, price_satang = ?, platform_coverage_note = ?
+         WHERE id = ? AND status IN ('draft', 'revision_requested')
+         AND EXISTS (SELECT 1 FROM builds WHERE game_id = games.id AND scan_status = 'clean' AND review_status IN ('pending', 'approved'))`
+      ).run(now, APP_CONFIG.freeOnlyMode ? 0 : game.price_satang,
+        APP_CONFIG.freeOnlyMode && game.platform_coverage_note.startsWith("ราคาเดียว ฿")
+          ? "รองรับแพลตฟอร์มตามไฟล์ที่เผยแพร่"
+          : game.platform_coverage_note, game.id);
+      if (!submitted.changes) {
+        return NextResponse.json({ error: "ต้องมีไฟล์เกมที่สแกนผ่าน และเกมต้องอยู่ในสถานะที่ส่งตรวจได้" }, { status: 409 });
+      }
 
       await writeAuditLog(db, {
         actorId: guard.auth.user.id,
@@ -75,7 +84,7 @@ export async function PATCH(
       body.description !== undefined ? body.description.trim() : game.description;
     const nextCategory = body.category !== undefined ? body.category.trim() : game.category;
     const nextPriceSatang =
-      body.priceBaht !== undefined ? bahtToSatang(Number(body.priceBaht)) : game.price_satang;
+      APP_CONFIG.freeOnlyMode ? 0 : body.priceBaht !== undefined ? bahtToSatang(Number(body.priceBaht)) : game.price_satang;
     const nextCoverage =
       body.platformCoverageNote !== undefined
         ? body.platformCoverageNote.trim()

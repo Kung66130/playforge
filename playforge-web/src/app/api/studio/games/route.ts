@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireApprovedSeller } from "@/lib/auth";
 import { newId, nowIso, writeAuditLog } from "@/lib/db";
 import { bahtToSatang } from "@/lib/money";
+import { APP_CONFIG } from "@/lib/config";
 import { getDb } from "@/lib/seed";
 import type { BuildRow, GameRow } from "@/lib/types";
 
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
     const title = (body.title ?? "").trim();
     const description = (body.description ?? "").trim();
     const category = (body.category ?? "อินดี้").trim();
-    const priceBaht = Number(body.priceBaht ?? 0);
+    const priceBaht = APP_CONFIG.freeOnlyMode ? 0 : Number(body.priceBaht ?? 0);
 
     if (title.length < 2 || description.length < 10) {
       return NextResponse.json(
@@ -126,7 +127,7 @@ export async function POST(request: Request) {
       (body.aiDisclosure ?? "ระบุที่มาของชิ้นงานและส่วนที่ใช้ AI อย่างชัดเจน").trim(),
       cover,
       JSON.stringify(screenshots),
-      (body.platformCoverageNote ?? `ราคาเดียว ฿${priceBaht} ครอบคลุมแพลตฟอร์มที่แนบบิลด์`).trim(),
+      (body.platformCoverageNote ?? (APP_CONFIG.freeOnlyMode ? "รองรับแพลตฟอร์มตามไฟล์ที่เผยแพร่" : `ราคาเดียว ฿${priceBaht} ครอบคลุมแพลตฟอร์มที่แนบบิลด์`)).trim(),
       guard.auth.user.is_mock,
       now,
       now
