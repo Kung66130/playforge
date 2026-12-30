@@ -34,9 +34,6 @@ export default async function HomePage() {
                   <span className="rounded-full bg-[#FF812E] px-3 py-1 text-xs font-extrabold text-[#111318]">
                     เกมเด่นประจำสัปดาห์
                   </span>
-                  <span className="rounded-full border border-[#FF812E]/40 bg-[#111318] px-3 py-1 text-xs font-semibold text-[#FDBA74]">
-                    ข้อมูลจำลอง #{featured.gameCode}
-                  </span>
                 </div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#FF812E]">
                   {featured.category} • {featured.seller.studioName}
