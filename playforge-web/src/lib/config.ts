@@ -9,6 +9,8 @@ export const APP_CONFIG = {
   currency: "THB" as const,
   mode: (process.env.PLAYFORGE_MODE === "live" ? "live" : "mock") as PlayforgeMode,
   paymentMode: (process.env.PLAYFORGE_PAYMENT_MODE === "live" ? "live" : "mock") as PlayforgeMode,
+  // Free-only mode disables all paid checkout and lets developers list & players claim games for free
+  freeOnlyMode: process.env.PLAYFORGE_FREE_ONLY_MODE !== "false",
   paymentProvider: (process.env.PAYMENT_PROVIDER || "mock").trim().toLowerCase(),
   clamavHost: (process.env.CLAMAV_HOST || "").trim(),
   // Strictly NEVER expose dev recovery codes on Render or standard production builds
@@ -48,6 +50,13 @@ export function getStorageRoot(): string {
  * if PLAYFORGE_PAYMENT_MODE is set to 'live' before a real PSP adapter is integrated.
  */
 export function checkPaymentGatewayReady(): { ok: true } | { ok: false; error: string } {
+  if (APP_CONFIG.freeOnlyMode) {
+    return {
+      ok: false,
+      error:
+        "ขณะนี้ปิดระบบคิดเงินชั่วคราว (Free-Only Mode) สามารถกดรับเกมฟรีเข้าคลังได้ทันที",
+    };
+  }
   if (APP_CONFIG.paymentMode === "live") {
     return {
       ok: false,

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
+import { APP_CONFIG } from "@/lib/config";
 import { newId, nowIso, withTransaction, writeAuditLog } from "@/lib/db";
 import { applyPromotionPrice, getBestActivePromotionForGame } from "@/lib/promotions";
 import { getActiveEntitlement } from "@/lib/queries";
@@ -31,7 +32,7 @@ export async function POST(
 
   const promo = await getBestActivePromotionForGame(game.id);
   const priced = applyPromotionPrice(game.price_satang, promo);
-  if (priced.finalPriceSatang > 0) {
+  if (!APP_CONFIG.freeOnlyMode && priced.finalPriceSatang > 0) {
     return NextResponse.json(
       { error: "เกมนี้ไม่ใช่เกมฟรี กรุณาดำเนินการผ่านหน้าชำระเงิน" },
       { status: 400 }

@@ -20,6 +20,7 @@ export async function GET() {
     service: "playforge-web",
     mode: APP_CONFIG.mode,
     paymentMode: APP_CONFIG.paymentMode,
+    freeOnlyMode: APP_CONFIG.freeOnlyMode,
     adapters: {
       database: isPostgresConfigured()
         ? pg.connected

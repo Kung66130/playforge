@@ -1,3 +1,4 @@
+import { APP_CONFIG } from "./config";
 import { applyPromotionPrice, getBestActivePromotionForGame } from "./promotions";
 import { getDb } from "./seed";
 import type {
@@ -50,8 +51,18 @@ async function hydrateGame(
     approvedBuilds.find((b) => b.platform === "web" && b.build_type === "demo" && b.is_active === 1) ??
     null;
 
-  const activePromo = await getBestActivePromotionForGame(row.id);
-  const priced = applyPromotionPrice(row.price_satang, activePromo);
+  const activePromo = APP_CONFIG.freeOnlyMode
+    ? null
+    : await getBestActivePromotionForGame(row.id);
+  const priced = APP_CONFIG.freeOnlyMode
+    ? {
+        basePriceSatang: 0,
+        finalPriceSatang: 0,
+        discountPct: 0,
+        promoCode: null,
+        promoTitle: null,
+      }
+    : applyPromotionPrice(row.price_satang, activePromo);
 
   return {
     id: row.id,
