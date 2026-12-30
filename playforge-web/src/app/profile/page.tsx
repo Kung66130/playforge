@@ -62,7 +62,10 @@ export default async function ProfilePage() {
         </dl>
       </section>
 
-      <ProfileSettingsClient initialLocale={locale} />
+      <ProfileSettingsClient
+        initialLocale={locale}
+        initialDisplayName={auth.user.display_name}
+      />
     </div>
   );
 }
