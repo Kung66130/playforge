@@ -7,6 +7,36 @@ const folders = {
 };
 type Zone = keyof typeof folders;
 export const usingDrive = () => process.env.PLAYFORGE_STORAGE === "drive";
+export async function beginDriveUpload(name: string, size: number, origin: string) {
+  const {ids} = await (await request(api+"/generateIds?count=1&space=drive")).json();
+  const fileId = ids[0];
+  const response = await request("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,size,sha256Checksum", {
+    method: "POST", headers: {
+      Origin: origin, "Content-Type": "application/json",
+      "X-Upload-Content-Length": String(size), "X-Upload-Content-Type": "application/zip",
+    },
+    body: JSON.stringify({id:fileId, name, parents:[folder("quarantine")], mimeType:"application/zip"}),
+  });
+  const url = response.headers.get("location");
+  if (!url || new URL(url).origin !== "https://www.googleapis.com") throw Error("Unexpected Drive endpoint");
+  return {fileId,url};
+}
+
+export async function verifyDriveUpload(fileId:string, size:number, hash:string) {
+  const data = await (await request(api+"/"+id("drive:"+fileId)+"?fields=parents,trashed,size,sha256Checksum")).json();
+  return !data.trashed && data.parents?.includes(folder("quarantine")) &&
+    Number(data.size) === size && data.sha256Checksum === hash;
+}
+
+export async function streamPublished(key:string, hash:string, range:string|null) {
+  const url = api+"/"+id(key);
+  const meta = await (await request(url+"?fields=parents,trashed,size,sha256Checksum,headRevisionId")).json();
+  if (meta.trashed || !meta.parents?.includes(folder("published")) || meta.sha256Checksum !== hash || !meta.headRevisionId) return null;
+  const result = await fetch(url+"/revisions/"+encodeURIComponent(meta.headRevisionId)+"?alt=media", {
+    headers: {Authorization:"Bearer "+await access(), ...(range ? {Range:range} : {})}, cache:"no-store",
+  });
+  return result;
+}
 let cached: { token: string; until: number } | undefined;
 
 async function access() {

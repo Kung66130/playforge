@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { uploadZip } from "@/lib/chunk-client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { formatBaht } from "@/lib/money";
 
@@ -121,6 +122,8 @@ export function StudioClient() {
   const [buildChangelog, setBuildChangelog] = useState("");
   const [buildRightsOk, setBuildRightsOk] = useState(true);
   const [buildFile, setBuildFile] = useState<File | null>(null);
+  const [transfer,setTransfer]=useState<AbortController|null>(null);
+  const [progress,setProgress]=useState("");
   const [mockScanTrigger, setMockScanTrigger] = useState<"clean" | "infected" | "scanfail">("clean");
 
   // Report date range
@@ -265,7 +268,17 @@ export function StudioClient() {
     setMsg(null);
 
     let res: Response;
-    if (buildFile) {
+    if (transfer) return;
+    if(buildFile && buildPlatform==="windows" && buildFile.size>8*1024*1024){
+      const control=new AbortController();
+      setTransfer(control);
+      try {
+        res=await uploadZip(selectedGameId,buildFile,{version:buildVersion,buildType,changelog:buildChangelog,rightsConfirmed:buildRightsOk},setProgress,control.signal);
+      } catch(error) {
+        setMsg({type:"err",text:control.signal.aborted?"พักแล้ว กดอัปโหลดด้วยไฟล์และรายละเอียดเดิมเพื่อส่งต่อ":error instanceof Error?error.message:"อัปโหลดไม่สำเร็จ"});
+        return;
+      } finally {setTransfer(null);setProgress("");}
+    } else if (buildFile) {
       const fd = new FormData();
       fd.append("version", buildVersion);
       fd.append("platform", buildPlatform);
@@ -304,7 +317,7 @@ export function StudioClient() {
       setMsg({ type: "err", text: data.error || "อัปโหลดบิลด์ไม่สำเร็จ" });
     } else {
       setMsg({
-        type: data.build.scan_status === "clean" ? "ok" : "err",
+        type: ["pending","clean"].includes(data.build.scan_status) ? "ok" : "err",
         text: `อัปโหลด v${data.build.version} เข้าพื้นที่กักกัน (Quarantine) แล้ว • ผลสแกน: ${data.build.scan_status} • สถานะตรวจ: ${data.build.review_status}`,
       });
       setBuildFile(null);
@@ -717,6 +730,7 @@ export function StudioClient() {
               <label className="mb-1 block text-[#A6B0C3]">ไฟล์เกม (.zip หรือ .html — ถ้าไม่แนบจะสร้างไฟล์จำลองให้อัตโนมัติ)</label>
               <input
                 type="file"
+                disabled={!!transfer}
                 onChange={(e) => setBuildFile(e.target.files?.[0] ?? null)}
                 className="w-full rounded-lg border border-[#2E3442] bg-[#111318] p-2 text-[#F5F6F8]"
               />
@@ -758,7 +772,9 @@ export function StudioClient() {
               ยืนยันสิทธิ์การเผยแพร่และความปลอดภัยของบิลด์เวอร์ชันนี้
             </label>
 
-            <button type="submit" className="pf-btn-primary w-full rounded-xl px-4 py-2.5 text-xs">
+            <p className="text-xs text-[#A6B0C3]">Windows ZIP สูงสุด 10 GiB · เว็บสูงสุด 50 MiB หากหลุดให้เลือกไฟล์และรายละเอียดเดิมเพื่อส่งต่อภายใน 6 วัน</p>
+            {transfer && <div role="status" className="flex justify-between gap-2"><span>{progress}</span><button type="button" onClick={()=>transfer.abort()}>พักการส่ง</button></div>}
+            <button type="submit" disabled={!!transfer} className="pf-btn-primary w-full rounded-xl px-4 py-2.5 text-xs">
               อัปโหลดเข้าสู่พื้นที่ Quarantine
             </button>
           </form>

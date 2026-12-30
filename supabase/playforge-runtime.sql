@@ -86,7 +86,7 @@ CREATE TABLE IF NOT EXISTS builds (
   storage_zone TEXT NOT NULL DEFAULT 'quarantine' CHECK (storage_zone IN ('quarantine', 'published')),
   storage_key TEXT NOT NULL,
   file_name TEXT NOT NULL,
-  file_size_bytes INTEGER NOT NULL CHECK (file_size_bytes > 0),
+  file_size_bytes BIGINT NOT NULL CHECK (file_size_bytes > 0),
   sha256_hash TEXT NOT NULL,
   mime_type TEXT NOT NULL,
   scan_status TEXT NOT NULL DEFAULT 'pending' CHECK (scan_status IN ('pending', 'clean', 'infected', 'failed')),

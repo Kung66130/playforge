@@ -3,6 +3,7 @@ import { getActiveEntitlement } from "@/lib/queries";
 import { getDb } from "@/lib/seed";
 import { readStoredBuildFile, verifySignedAccessToken } from "@/lib/storage";
 import type { BuildRow } from "@/lib/types";
+import { streamPublished, usingDrive } from "@/lib/drive";
 
 export async function GET(
   request: Request,
@@ -47,6 +48,22 @@ export async function GET(
     return NextResponse.json({ error: "ต้องยืนยันตัวตนเพื่อดาวน์โหลดไฟล์ Windows" }, { status: 401 });
   }
 
+  if (usingDrive()) {
+    const range = request.headers.get("range");
+    if (range && !/^bytes=(?:\d+-\d*|-\d+)$/.test(range)) return new Response(null,{status:416});
+    const remote = await streamPublished(build.storage_key,build.sha256_hash,range);
+    if (!remote?.ok) return new Response(null,{status:remote?.status === 416 ? 416 : 502});
+    const headers = new Headers({
+      "Content-Type":"application/zip", "Cache-Control":"private, no-store",
+      "Content-Disposition":"attachment; filename*=UTF-8''"+encodeURIComponent(build.file_name),
+      "X-Playforge-SHA256":build.sha256_hash, "Accept-Ranges":"bytes",
+    });
+    for (const key of ["content-length","content-range"]) {
+      const value=remote.headers.get(key);
+      if(value) headers.set(key,value);
+    }
+    return new Response(remote.body,{status:remote.status,headers});
+  }
   const fileBuf = await readStoredBuildFile("published", build.storage_key, build.sha256_hash);
   if (!fileBuf) {
     return NextResponse.json({ error: "ไม่พบไฟล์ในพื้นที่จัดเก็บ" }, { status: 404 });

@@ -121,7 +121,7 @@ export function buildSessionCookieOptions(expiresAt: string) {
     name: SESSION_COOKIE_NAME,
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production" && process.env.PLAYFORGE_ALLOW_HTTP_COOKIE !== "1" ? false : false,
+    secure: Boolean(process.env.RENDER) || (process.env.NEXT_PUBLIC_APP_URL || "").startsWith("https://"),
     path: "/",
     expires: new Date(expiresAt),
   };
