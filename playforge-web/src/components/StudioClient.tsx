@@ -79,14 +79,6 @@ interface ReportData {
   }[];
 }
 
-const COVER_OPTIONS = [
-  { label: "Ember Forge (ส้ม-ดำ)", value: "/art/ember-knight-cover.svg" },
-  { label: "Starpath (น้ำเงิน-ดาว)", value: "/art/starpath-cover.svg" },
-  { label: "Mecha Depot (ไซไฟ)", value: "/art/mecha-depot-cover.svg" },
-  { label: "Sky Spire (กลยุทธ์ฟ้า)", value: "/art/sky-spire-cover.svg" },
-  { label: "Midnight Kitchen (ครัวไทย)", value: "/art/midnight-kitchen-cover.svg" },
-];
-
 export function StudioClient() {
   const [authUser, setAuthUser] = useState<{ id: string; email: string; display_name: string; role: string } | null>(null);
   const [seller, setSeller] = useState<SellerProfile | null>(null);
@@ -116,7 +108,7 @@ export function StudioClient() {
   const [newDesc, setNewDesc] = useState("");
   const [newCategory, setNewCategory] = useState("แอ็กชัน");
   const [newPrice, setNewPrice] = useState("149");
-  const [newCover, setNewCover] = useState("/art/ember-knight-cover.svg");
+  const [newCover, setNewCover] = useState("");
   const [coverErr, setCoverErr] = useState<string | null>(null);
   const [coverFileName, setCoverFileName] = useState<string | null>(null);
 
@@ -748,18 +740,27 @@ export function StudioClient() {
               <label className="mb-1 block text-[#A6B0C3]">ภาพปกตัวอย่าง</label>
               <div className="space-y-2">
                 <label className="block text-[#A6B0C3]">
-                  ภาพปกเกม (อัปโหลดเอง .png / .jpg / .webp ไม่เกิน 5 MB แนะนำ 1280×720)
+                  ภาพปกเกม * (อัปโหลด .png / .jpg / .webp ไม่เกิน 5 MB แนะนำ 1280×720)
                 </label>
                 <div className="overflow-hidden rounded-xl border border-[#2E3442] bg-[#111318]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={newCover}
-                    alt="ตัวอย่างภาพปกเกม"
-                    className="aspect-video w-full object-cover"
-                  />
+                  {newCover ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={newCover}
+                        alt="ตัวอย่างภาพปกเกม"
+                        className="aspect-video w-full object-cover"
+                      />
+                    </>
+                  ) : (
+                    <div className="flex aspect-video w-full items-center justify-center text-xs text-[#8C96AA]">
+                      ยังไม่ได้เลือกภาพปกเกม (บังคับอัปโหลดก่อนบันทึกร่าง)
+                    </div>
+                  )}
                 </div>
                 <input
                   type="file"
+                  required={!newCover}
                   accept="image/png,image/jpeg,image/webp"
                   onChange={(e) => handleCoverFileChange(e.target.files?.[0] ?? null)}
                   className="block w-full cursor-pointer rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-xs text-[#D4DBE8] file:mr-3 file:rounded-md file:border-0 file:bg-[#20242C] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#FF812E] hover:file:bg-[#2D3340]"
@@ -768,25 +769,6 @@ export function StudioClient() {
                   <p className="text-[11px] text-emerald-400">ใช้ภาพที่อัปโหลด: {coverFileName}</p>
                 )}
                 {coverErr && <p className="text-[11px] text-rose-400">{coverErr}</p>}
-                <label className="block pt-1 text-[11px] text-[#8C96AA]">หรือเลือกภาพปกตัวอย่างของระบบ</label>
-                <select
-                  value={COVER_OPTIONS.some((c) => c.value === newCover) ? newCover : ""}
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      setNewCover(e.target.value);
-                      setCoverFileName(null);
-                      setCoverErr(null);
-                    }
-                  }}
-                  className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-[#F5F6F8]"
-                >
-                  {!COVER_OPTIONS.some((c) => c.value === newCover) && (
-                    <option value="">กำหนดเอง (ภาพที่อัปโหลด)</option>
-                  )}
-                  {COVER_OPTIONS.map((c) => (
-                    <option key={c.value} value={c.value}>{c.label}</option>
-                  ))}
-                </select>
               </div>
             </div>
             <div>
@@ -805,7 +787,11 @@ export function StudioClient() {
                 className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-[#F5F6F8]"
               />
             </div>
-            <button type="submit" className="pf-btn-primary w-full rounded-xl px-4 py-2.5 text-xs">
+            <button
+              type="submit"
+              disabled={!newTitle.trim() || !newCover}
+              className="pf-btn-primary w-full rounded-xl px-4 py-2.5 text-xs transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+            >
               บันทึกร่างเกม
             </button>
           </form>
