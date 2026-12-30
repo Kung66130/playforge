@@ -93,7 +93,6 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
   const [bio, setBio] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
-  const [payoutNote, setPayoutNote] = useState("");
   const [rightsStmt] = useState("ยืนยันว่าเป็นเจ้าของสิทธิ์หรือมีใบอนุญาตเผยแพร่ถูกต้อง");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsModalOpen, setTermsModalOpen] = useState(false);
@@ -257,7 +256,6 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
         bio,
         contactEmail,
         contactPhone,
-        payoutAccountNote: payoutNote,
         rightsStatement: rightsStmt,
       }),
     });

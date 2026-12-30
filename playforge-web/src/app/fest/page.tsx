@@ -21,7 +21,6 @@ export default async function DemoFestPage() {
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#D4DBE8]">
           ลองเล่นเดโมได้ทันทีในเบราว์เซอร์โดยไม่ต้องติดตั้ง ปลอดภัยใน Sandbox แยกสิทธิ์
-          พร้อมโปรโมชันพิเศษช่วงกิจกรรม เพื่อวัดอัตราการเปลี่ยนจากผู้เล่นเดโมเป็นผู้ซื้อก่อนขยายงบโฆษณา
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           {demoGames[0]?.activeBuilds.webDemo && (
