@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     .prepare(
       `SELECT g.* FROM cart_items c
        JOIN games g ON g.id = c.game_id
-       WHERE c.user_id = ? AND g.status = 'published'`
+       WHERE c.user_id = ? AND g.status = 'published' AND g.price_satang > 0`
     )
     .all(guard.auth.user.id) as GameRow[];
 

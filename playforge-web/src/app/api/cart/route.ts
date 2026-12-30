@@ -43,7 +43,7 @@ export async function POST(request: Request) {
 
   const db = getDb();
   const game = await db
-    .prepare(`SELECT id FROM games WHERE id = ? AND status = 'published'`)
+    .prepare(`SELECT id FROM games WHERE id = ? AND status = 'published' AND price_satang > 0`)
     .get(gameId);
   if (!game) {
     return NextResponse.json({ error: "ไม่พบเกมที่เปิดจำหน่าย" }, { status: 404 });

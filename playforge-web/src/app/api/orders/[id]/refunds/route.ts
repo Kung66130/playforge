@@ -26,6 +26,9 @@ export async function POST(
   if (order.buyer_id !== guard.auth.user.id) {
     return NextResponse.json({ error: "ไม่สามารถขอคืนเงินแทนบัญชีอื่นได้" }, { status: 403 });
   }
+  if (order.total_satang === 0) {
+    return NextResponse.json({error:"รายการเกมฟรีไม่มียอดชำระให้คืน"}, {status:409});
+  }
   if (order.status !== "paid") {
     return NextResponse.json(
       { error: "ขอคืนเงินได้เฉพาะคำสั่งซื้อที่ชำระสำเร็จแล้วเท่านั้น" },

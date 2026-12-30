@@ -138,6 +138,9 @@ export async function POST(request: Request) {
     }
 
     // Server-side authoritative pricing (honoring active promotions) & split snapshot
+    if (game.price_satang === 0) {
+      return NextResponse.json({error:"รับเกมฟรีจากหน้ารายละเอียดเกม"}, {status:409});
+    }
     const activePromo = await getBestActivePromotionForGame(game.id);
     const priced = applyPromotionPrice(game.price_satang, activePromo);
     const split = computeOrderSplit(priced.finalPriceSatang, APP_CONFIG.defaultCommissionBps);

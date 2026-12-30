@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PlayIcon, WebIcon, WindowsIcon } from "./BrandLogo";
 import { WishlistButton } from "./WishlistButton";
@@ -16,6 +17,29 @@ export function GameDetailActions({
   owned: boolean;
   isAuthenticated?: boolean;
 }) {
+  const router = useRouter();
+  const free = game.originalPriceSatang === 0;
+  const [claiming, setClaiming] = useState(false);
+  async function claim(play: boolean) {
+    if (!isAuthenticated) {
+      router.push("/auth?next=" + encodeURIComponent("/games/" + game.slug));
+      return;
+    }
+    setClaiming(true);
+    setCartMsg(null);
+    try {
+      const response = await fetch(`/api/games/${game.id}/claim`, {method:"POST"});
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error);
+      if (play && game.activeBuilds.webFull) router.push(`/play/${game.activeBuilds.webFull.id}`);
+      else router.push("/library");
+      router.refresh();
+    } catch (error) {
+      setCartMsg(error instanceof Error ? error.message : "เพิ่มเกมไม่สำเร็จ");
+    } finally {
+      setClaiming(false);
+    }
+  }
   const [selectedShot, setSelectedShot] = useState(
     game.screenshots[0] || game.coverImageUrl
   );
@@ -187,7 +211,7 @@ export function GameDetailActions({
                 </>
               )}
               <span className="text-3xl font-extrabold text-[#F5F6F8]">
-                {formatBaht(game.priceSatang)}
+                {free ? "ฟรี" : formatBaht(game.priceSatang)}
               </span>
             </div>
           </div>
@@ -232,6 +256,19 @@ export function GameDetailActions({
             </div>
           ) : (
             <div className="space-y-2.5">
+              {free ? (
+                <>
+                  {game.activeBuilds.webFull && (
+                    <button type="button" className="pf-btn-primary w-full rounded-xl px-4 py-3" disabled={claiming} onClick={() => claim(true)}>
+                      เล่นฟรี
+                    </button>
+                  )}
+                  <button type="button" className="pf-btn-primary w-full rounded-xl px-4 py-3"
+                    disabled={claiming || !(game.activeBuilds.webFull || game.activeBuilds.windowsFull)} onClick={() => claim(false)}>
+                    เพิ่มเข้าคลังฟรี
+                  </button>
+                </>
+              ) : <>
               <Link
                 href={`/checkout/${game.slug}`}
                 className="pf-btn-primary flex w-full items-center justify-center rounded-xl px-4 py-3 text-sm"
@@ -256,6 +293,7 @@ export function GameDetailActions({
               >
                 + เพิ่มลงตะกร้า (ซื้อหลายเกมพร้อมกัน)
               </button>
+              </>}
               {cartMsg && <p className="text-center text-xs text-[#FDBA74]">{cartMsg}</p>}
               {game.activeBuilds.webDemo && (
                 <Link

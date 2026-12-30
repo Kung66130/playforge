@@ -68,7 +68,7 @@ export function GameCard({ game }: { game: PublicGameSummary }) {
                 </span>
               )}
               <span className="text-lg font-extrabold text-[#F5F6F8]">
-                {formatBaht(game.priceSatang)}
+                {game.originalPriceSatang === 0 ? "ฟรี" : formatBaht(game.priceSatang)}
               </span>
               {game.discountPct > 0 && (
                 <span className="text-xs text-[#8C96AA] line-through">
