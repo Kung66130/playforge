@@ -2,20 +2,26 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { LOCALE_COOKIE_NAME, type Locale } from "@/lib/i18n";
+import { LOCALE_COOKIE_NAME, ROLE_LABELS, type Locale } from "@/lib/i18n";
 
 export function ProfileSettingsClient({
   initialLocale,
   initialDisplayName,
+  email,
+  role,
 }: {
   initialLocale: Locale;
   initialDisplayName: string;
+  email: string;
+  role: "player" | "seller" | "admin";
 }) {
   const router = useRouter();
   const [locale, setLocale] = useState<Locale>(initialLocale);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
   const [displayName, setDisplayName] = useState(initialDisplayName);
+  const [draftName, setDraftName] = useState(initialDisplayName);
+  const [editingName, setEditingName] = useState(false);
   const [savingName, setSavingName] = useState(false);
   const [nameMsg, setNameMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -29,7 +35,7 @@ export function ProfileSettingsClient({
       const res = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ displayName }),
+        body: JSON.stringify({ displayName: draftName }),
       });
       const data = (await res.json()) as { error?: string; displayName?: string };
       if (!res.ok) {
@@ -38,7 +44,10 @@ export function ProfileSettingsClient({
           text: data.error || (isEn ? "Failed to update name." : "บันทึกชื่อไม่สำเร็จ"),
         });
       } else {
-        setDisplayName(data.displayName ?? displayName.trim());
+        const nextName = data.displayName ?? draftName.trim();
+        setDisplayName(nextName);
+        setDraftName(nextName);
+        setEditingName(false);
         setNameMsg({
           type: "ok",
           text: isEn ? "Display name updated." : "อัปเดตชื่อที่แสดงเรียบร้อยแล้ว",
@@ -70,38 +79,90 @@ export function ProfileSettingsClient({
     <div className="space-y-6">
       <section className="rounded-2xl border border-[#2E3442] bg-[#181C24] p-6">
         <h2 className="text-lg font-bold text-[#F5F6F8]">
-          {isEn ? "Display Name" : "ชื่อที่แสดง"}
+          {isEn ? "Account Information" : "ข้อมูลบัญชี"}
         </h2>
-        <p className="mt-1 text-sm text-[#9AA4B8]">
-          {isEn
-            ? "This name appears on your profile and across Playforge."
-            : "ชื่อนี้จะแสดงบนโปรไฟล์และหน้าต่าง ๆ ของ Playforge"}
-        </p>
-
-        <form onSubmit={handleSaveName} className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <input
-            type="text"
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            minLength={2}
-            maxLength={60}
-            required
-            className="flex-1 rounded-xl border border-[#2E3442] bg-[#20242C] px-4 py-2.5 text-sm text-[#F5F6F8] focus:border-[#FF812E] focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={savingName}
-            className="pf-btn-primary rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
-          >
-            {savingName
-              ? isEn
-                ? "Saving..."
-                : "กำลังบันทึก..."
-              : isEn
-                ? "Save Name"
-                : "บันทึกชื่อ"}
-          </button>
-        </form>
+        <dl className="mt-4 space-y-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2E3442] pb-3">
+            <dt className="text-[#9AA4B8]">
+              {isEn ? "Display Name" : "ชื่อที่แสดง"}
+            </dt>
+            <dd className="flex items-center gap-2">
+              {editingName ? (
+                <form onSubmit={handleSaveName} className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={draftName}
+                    onChange={(e) => setDraftName(e.target.value)}
+                    minLength={2}
+                    maxLength={60}
+                    required
+                    autoFocus
+                    className="rounded-lg border border-[#FF812E] bg-[#20242C] px-3 py-1.5 text-sm text-[#F5F6F8] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingName}
+                    className="pf-btn-primary rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-60"
+                  >
+                    {savingName
+                      ? isEn
+                        ? "Saving..."
+                        : "กำลังบันทึก..."
+                      : isEn
+                        ? "Save"
+                        : "บันทึก"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftName(displayName);
+                      setEditingName(false);
+                      setNameMsg(null);
+                    }}
+                    className="rounded-lg border border-[#2E3442] px-3 py-1.5 text-xs text-[#A6B0C3] hover:text-[#F5F6F8]"
+                  >
+                    {isEn ? "Cancel" : "ยกเลิก"}
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <span className="font-semibold text-[#F5F6F8]">{displayName}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftName(displayName);
+                      setEditingName(true);
+                      setNameMsg(null);
+                    }}
+                    aria-label={isEn ? "Edit display name" : "แก้ไขชื่อที่แสดง"}
+                    title={isEn ? "Edit display name" : "แก้ไขชื่อที่แสดง"}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#2E3442] bg-[#20242C] text-[#A6B0C3] transition-colors hover:border-[#FF812E] hover:text-[#FF812E]"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                      className="h-3.5 w-3.5"
+                      aria-hidden="true"
+                    >
+                      <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
+                    </svg>
+                  </button>
+                </>
+              )}
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-4 border-b border-[#2E3442] pb-2">
+            <dt className="text-[#9AA4B8]">{isEn ? "Email" : "อีเมล"}</dt>
+            <dd className="font-semibold text-[#F5F6F8]">{email}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <dt className="text-[#9AA4B8]">{isEn ? "Role" : "บทบาท"}</dt>
+            <dd className="rounded bg-[#111318] px-2 py-0.5 text-xs font-semibold text-[#FF812E]">
+              {ROLE_LABELS[locale][role]}
+            </dd>
+          </div>
+        </dl>
 
         {nameMsg && (
           <p

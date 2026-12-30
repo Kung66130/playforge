@@ -117,6 +117,60 @@ export function StudioClient() {
   const [newCategory, setNewCategory] = useState("แอ็กชัน");
   const [newPrice, setNewPrice] = useState("149");
   const [newCover, setNewCover] = useState("/art/ember-knight-cover.svg");
+  const [coverErr, setCoverErr] = useState<string | null>(null);
+  const [coverFileName, setCoverFileName] = useState<string | null>(null);
+
+  async function handleCoverFileChange(file: File | null) {
+    setCoverErr(null);
+    if (!file) return;
+    const allowed = ["image/png", "image/jpeg", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      setCoverErr("รองรับเฉพาะไฟล์รูปภาพ .png, .jpg หรือ .webp เท่านั้น");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setCoverErr("ขนาดไฟล์รูปปกต้องไม่เกิน 5 MB");
+      return;
+    }
+    try {
+      const objectUrl = URL.createObjectURL(file);
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("ไม่สามารถอ่านไฟล์รูปภาพได้"));
+        el.src = objectUrl;
+      });
+      URL.revokeObjectURL(objectUrl);
+
+      if (img.naturalWidth < 320 || img.naturalHeight < 180) {
+        setCoverErr("ความละเอียดรูปภาพต่ำเกินไป (แนะนำอย่างน้อย 320×180 พิกเซล)");
+        return;
+      }
+
+      const maxW = 1280;
+      const maxH = 720;
+      const scale = Math.min(1, maxW / img.naturalWidth, maxH / img.naturalHeight);
+      const targetW = Math.round(img.naturalWidth * scale);
+      const targetH = Math.round(img.naturalHeight * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        setCoverErr("เบราว์เซอร์ไม่รองรับการประมวลผลรูปภาพ");
+        return;
+      }
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+      let dataUrl = canvas.toDataURL("image/webp", 0.82);
+      if (!dataUrl.startsWith("data:image/webp")) {
+        dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+      }
+      setNewCover(dataUrl);
+      setCoverFileName(`${file.name} (${targetW}×${targetH})`);
+    } catch {
+      setCoverErr("ไฟล์รูปภาพเสียหายหรือไม่ถูกต้อง กรุณาเลือกไฟล์ใหม่");
+    }
+  }
   const [newCoverage, setNewCoverage] = useState("ราคาเดียวครอบคลุม Windows + เกมเว็บเต็มรูปแบบ");
   const [newAiDisc, setNewAiDisc] = useState("ไม่ได้ใช้ AI ในชิ้นงานหลัก");
 
@@ -692,15 +746,48 @@ export function StudioClient() {
             </div>
             <div>
               <label className="mb-1 block text-[#A6B0C3]">ภาพปกตัวอย่าง</label>
-              <select
-                value={newCover}
-                onChange={(e) => setNewCover(e.target.value)}
-                className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-[#F5F6F8]"
-              >
-                {COVER_OPTIONS.map((c) => (
-                  <option key={c.value} value={c.value}>{c.label}</option>
-                ))}
-              </select>
+              <div className="space-y-2">
+                <label className="block text-[#A6B0C3]">
+                  ภาพปกเกม (อัปโหลดเอง .png / .jpg / .webp ไม่เกิน 5 MB แนะนำ 1280×720)
+                </label>
+                <div className="overflow-hidden rounded-xl border border-[#2E3442] bg-[#111318]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={newCover}
+                    alt="ตัวอย่างภาพปกเกม"
+                    className="aspect-video w-full object-cover"
+                  />
+                </div>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => handleCoverFileChange(e.target.files?.[0] ?? null)}
+                  className="block w-full cursor-pointer rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-xs text-[#D4DBE8] file:mr-3 file:rounded-md file:border-0 file:bg-[#20242C] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#FF812E] hover:file:bg-[#2D3340]"
+                />
+                {coverFileName && (
+                  <p className="text-[11px] text-emerald-400">ใช้ภาพที่อัปโหลด: {coverFileName}</p>
+                )}
+                {coverErr && <p className="text-[11px] text-rose-400">{coverErr}</p>}
+                <label className="block pt-1 text-[11px] text-[#8C96AA]">หรือเลือกภาพปกตัวอย่างของระบบ</label>
+                <select
+                  value={COVER_OPTIONS.some((c) => c.value === newCover) ? newCover : ""}
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      setNewCover(e.target.value);
+                      setCoverFileName(null);
+                      setCoverErr(null);
+                    }
+                  }}
+                  className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-[#F5F6F8]"
+                >
+                  {!COVER_OPTIONS.some((c) => c.value === newCover) && (
+                    <option value="">กำหนดเอง (ภาพที่อัปโหลด)</option>
+                  )}
+                  {COVER_OPTIONS.map((c) => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
+                  ))}
+                </select>
+              </div>
             </div>
             <div>
               <label className="mb-1 block text-[#A6B0C3]">สิทธิ์แพลตฟอร์มต่อราคาเดียว</label>
