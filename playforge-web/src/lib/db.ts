@@ -338,6 +338,26 @@ CREATE TABLE IF NOT EXISTS cart_items (
   UNIQUE (user_id, game_id)
 );
 
+CREATE TABLE IF NOT EXISTS game_keys (
+  id TEXT PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  game_id TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+  seller_id TEXT NOT NULL REFERENCES sellers(id) ON DELETE CASCADE,
+  label TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'redeemed', 'revoked')),
+  redeemed_by TEXT REFERENCES profiles(id),
+  redeemed_at TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS studio_follows (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  seller_id TEXT NOT NULL REFERENCES sellers(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  UNIQUE (user_id, seller_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_games_status ON games(status, published_at);
 CREATE INDEX IF NOT EXISTS idx_builds_game ON builds(game_id, platform, build_type);
 CREATE INDEX IF NOT EXISTS idx_orders_buyer ON orders(buyer_id, created_at);

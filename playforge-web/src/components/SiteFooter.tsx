@@ -18,6 +18,7 @@ export function SiteFooter() {
           <h2 className="font-bold text-[#F5F6F8]">เส้นทางหลักในระบบ</h2>
           <ul className="mt-2 space-y-1.5 text-xs">
             <li><Link href="/games" className="hover:text-[#FF812E]">ค้นหาและกรองแค็ตตาล็อกเกม</Link></li>
+            <li><Link href="/redeem" className="hover:text-[#FF812E]">แลกรหัส Game Key</Link></li>
             <li><Link href="/library" className="hover:text-[#FF812E]">คลังเกมและประวัติคำสั่งซื้อ</Link></li>
             <li><Link href="/studio" className="hover:text-[#FF812E]">พอร์ทัลผู้พัฒนา (Studio)</Link></li>
             <li><Link href="/admin" className="hover:text-[#FF812E]">ศูนย์ผู้ดูแลระบบ (Admin Queue)</Link></li>
