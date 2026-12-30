@@ -434,11 +434,11 @@ export function StudioClient() {
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#A6B0C3]">ข้อมูลบัญชีรับเงิน (จำลอง Phase 1)</label>
+                <label className="mb-1 block text-xs font-semibold text-[#A6B0C3]">หมายเหตุช่องทางรับเงิน (ยังไม่บังคับ — ปัจจุบันเปิดเฉพาะเกมฟรี)</label>
                 <input
                   value={payoutNote}
                   onChange={(e) => setPayoutNote(e.target.value)}
-                  placeholder="บันทึกไว้รอเชื่อม KYC จริงใน Phase 2"
+                  placeholder="ขณะนี้ Playforge เปิดให้เผยแพร่เฉพาะเกมฟรี ยังไม่มีการคิดเงินหรือเก็บข้อมูลบัญชี/KYC"
                   className="w-full rounded-xl border border-[#2E3442] bg-[#111318] px-3.5 py-2.5 text-[#F5F6F8]"
                 />
               </div>
