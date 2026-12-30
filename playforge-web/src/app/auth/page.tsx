@@ -3,14 +3,6 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 
-const DEMO_ACCOUNTS = [
-  { email: "player1@playforge.local", pw: "Player1234!", label: "ผู้เล่น 1 (มีเกม #00001 ในคลังแล้ว)", role: "player" },
-  { email: "player2@playforge.local", pw: "Player1234!", label: "ผู้เล่น 2 (บัญชีว่างสำหรับทดสอบซื้อ)", role: "player" },
-  { email: "seller1@playforge.local", pw: "Seller1234!", label: "ผู้ขาย 1 — สตูดิโอเขี้ยวไฟ", role: "seller" },
-  { email: "seller2@playforge.local", pw: "Seller1234!", label: "ผู้ขาย 2 — เมฆาอินดี้ แล็บ", role: "seller" },
-  { email: "pending-seller@playforge.local", pw: "Seller1234!", label: "ผู้สมัครร้าน (สถานะรอตรวจ)", role: "player" },
-  { email: "admin@playforge.local", pw: "Admin1234!", label: "ผู้ดูแลระบบ Playforge", role: "admin" },
-];
 
 function AuthPageInner() {
   const router = useRouter();
@@ -120,11 +112,11 @@ function AuthPageInner() {
     <div className="mx-auto max-w-5xl space-y-5">
       <div>
         <h1 className="text-2xl font-extrabold text-[#F5F6F8]">เข้าสู่ระบบ / สมัครสมาชิก Playforge</h1>
-        <p className="mt-1 text-xs text-[#A6B0C3]">จัดการบัญชีผู้เล่น สมัครเป็นผู้พัฒนา หรือสลับบัญชีจำลองเพื่อทดสอบระบบ</p>
+        <p className="mt-1 text-xs text-[#A6B0C3]">จัดการบัญชีผู้เล่นและสมัครเป็นผู้พัฒนาเกม</p>
       </div>
       <div className="grid gap-6 lg:grid-cols-12">
       {/* Main Form */}
-      <section className="pf-card rounded-2xl p-6 lg:col-span-7">
+      <section className="pf-card rounded-2xl p-6 lg:col-span-12">
         <div className="mb-5 flex flex-wrap gap-2 border-b border-[#2E3442] pb-4">
           {[
             { id: "login", label: "เข้าสู่ระบบ" },
@@ -310,37 +302,6 @@ function AuthPageInner() {
         </form>
       </section>
 
-      {/* Quick Phase 1 Mock Switcher */}
-      <aside className="pf-card space-y-3 rounded-2xl p-6 lg:col-span-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-extrabold text-[#F5F6F8]">บัญชีทดลอง (Phase 1 Dev)</h2>
-          <span className="rounded bg-[#2A1D12] px-2 py-0.5 text-[10px] font-bold text-[#FF812E]">
-            MOCK ONLY
-          </span>
-        </div>
-        <p className="text-xs text-[#A6B0C3]">
-          คลิกเพื่อเข้าสู่ระบบทันทีสำหรับทดสอบบทบาท ผู้เล่น / ผู้ขาย / แอดมิน และสิทธิ์ข้ามบัญชี
-        </p>
-        <div className="space-y-2">
-          {DEMO_ACCOUNTS.map((acc) => (
-            <button
-              key={acc.email}
-              type="button"
-              disabled={busy}
-              onClick={() => doLogin(acc.email, acc.pw)}
-              className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#2E3442] bg-[#161920] px-3.5 py-2.5 text-left transition hover:border-[#FF812E]"
-            >
-              <div className="min-w-0">
-                <div className="truncate text-xs font-bold text-[#F5F6F8]">{acc.label}</div>
-                <div className="truncate font-mono text-[11px] text-[#8C96AA]">{acc.email}</div>
-              </div>
-              <span className="shrink-0 rounded bg-[#20242C] px-2 py-0.5 text-[10px] font-bold uppercase text-[#FF812E]">
-                {acc.role}
-              </span>
-            </button>
-          ))}
-        </div>
-      </aside>
       </div>
     </div>
   );
