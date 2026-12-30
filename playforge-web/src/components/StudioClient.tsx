@@ -683,19 +683,18 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
             <p className="text-[#A6B0C3]">เกมใหม่จะถูกบันทึกเป็น &quot;ฉบับร่าง&quot; และยังไม่แสดงบนหน้าร้านจนกว่าผู้ดูแลจะอนุมัติ</p>
 
             <div>
-              <label className="mb-1 block text-[#A6B0C3]">ชื่อเกม *</label>
+              <label className="mb-1 block text-[#A6B0C3]">ชื่อเกม <span className="text-rose-500">*</span></label>
               <input
                 required
                 minLength={2}
                 value={newTitle}
                 onInvalid={(e) => e.currentTarget.setCustomValidity("กรุณากรอกชื่อเกมอย่างน้อย 2 ตัวอักษร")}
                 onChange={(e) => { e.currentTarget.setCustomValidity(""); setNewTitle(e.target.value); }}
-                placeholder="เช่น ดาบเพลิงแห่งสยาม"
                 className="w-full rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-sm text-[#F5F6F8]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[#A6B0C3]">คำโปรยสั้นๆ</label>
+              <label className="mb-1 block text-[#A6B0C3]">คำอธิบายสั้น ๆ</label>
               <input
                 value={newTagline}
                 onChange={(e) => setNewTagline(e.target.value)}
@@ -703,7 +702,7 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[#A6B0C3]">รายละเอียดเกม *</label>
+              <label className="mb-1 block text-[#A6B0C3]">รายละเอียดเกม <span className="text-rose-500">*</span></label>
               <textarea
                 required
                 minLength={10}
@@ -742,11 +741,10 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
               </div>}
             </div>
             <div>
-              <label className="mb-1 block text-[#A6B0C3]">ภาพปกตัวอย่าง</label>
+              <label className="mb-1 block text-[#A6B0C3]">
+                ภาพปกตัวอย่าง <span className="text-rose-500">*</span> (.png / .jpg / .webp ไม่เกิน 5 MB แนะนำ 1280×720)
+              </label>
               <div className="space-y-2">
-                <label className="block text-[#A6B0C3]">
-                  ภาพปกเกม * (อัปโหลด .png / .jpg / .webp ไม่เกิน 5 MB แนะนำ 1280×720)
-                </label>
                 <div className="overflow-hidden rounded-xl border border-[#2E3442] bg-[#111318]">
                   {newCover ? (
                     <>
@@ -763,16 +761,21 @@ export function StudioClient({freeOnly}: {freeOnly: boolean}) {
                     </div>
                   )}
                 </div>
-                <input
-                  type="file"
-                  required={!newCover}
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={(e) => handleCoverFileChange(e.target.files?.[0] ?? null)}
-                  className="block w-full cursor-pointer rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-xs text-[#D4DBE8] file:mr-3 file:rounded-md file:border-0 file:bg-[#20242C] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#FF812E] hover:file:bg-[#2D3340]"
-                />
-                {coverFileName && (
-                  <p className="text-[11px] text-emerald-400">ใช้ภาพที่อัปโหลด: {coverFileName}</p>
-                )}
+                <label className="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-[#2E3442] bg-[#111318] px-3 py-2 text-xs text-[#D4DBE8] hover:border-[#FF812E]">
+                  <span className="shrink-0 rounded-md bg-[#20242C] px-3 py-1 text-xs font-semibold text-[#FF812E] hover:bg-[#2D3340]">
+                    เลือกไฟล์
+                  </span>
+                  <span className="truncate text-[#A6B0C3]">
+                    {coverFileName || "ยังไม่ได้เลือกไฟล์"}
+                  </span>
+                  <input
+                    type="file"
+                    required={!newCover}
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => handleCoverFileChange(e.target.files?.[0] ?? null)}
+                    className="sr-only"
+                  />
+                </label>
                 {coverErr && <p className="text-[11px] text-rose-400">{coverErr}</p>}
               </div>
             </div>
